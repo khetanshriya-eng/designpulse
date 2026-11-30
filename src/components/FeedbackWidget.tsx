@@ -60,6 +60,19 @@ export function FeedbackWidget() {
     };
   }, []);
 
+  // Also tuck it while the footer is on screen: on phones it sat over the
+  // footer's text and logo (owner's screenshots, 30 Nov 2026).
+  const [footerInView, setFooterInView] = useState(false);
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!footer || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setFooterInView(e.isIntersecting), {
+      threshold: 0,
+    });
+    io.observe(footer);
+    return () => io.disconnect();
+  }, []);
+
   function close() {
     setOpen(false);
     // reset shortly after, once the modal has animated away
@@ -98,7 +111,7 @@ export function FeedbackWidget() {
         onClick={() => setOpen(true)}
         aria-label="Share feedback"
         className={`surface-card fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-3 py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink transition-transform duration-200 motion-reduce:transition-none ${
-          tucked ? "translate-y-[calc(100%+2rem)]" : ""
+          tucked || footerInView ? "translate-y-[calc(100%+2rem)]" : ""
         }`}
       >
         <PixelFace mood={3} />

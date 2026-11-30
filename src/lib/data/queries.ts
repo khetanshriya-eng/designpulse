@@ -257,7 +257,7 @@ export const getLatest = unstable_cache(
   async (limit = 6, excludeIds: string[] = []): Promise<Article[]> => {
     const windows = [7, 14, 30]; // days, in order of preference
     for (const days of windows) {
-      const pool = await fetchLatestPool(limit * 10, excludeIds, days);
+      const pool = await latestPool(limit, excludeIds, days);
       const picked = balanceByCategory(pool, limit);
       if (picked.length >= limit) {
         return rowsToArticles(picked);
@@ -265,10 +265,10 @@ export const getLatest = unstable_cache(
     }
     // Even with a 30-day window we can't fill the slot. Return whatever we
     // have rather than nothing.
-    const pool = await fetchLatestPool(limit * 6, excludeIds, 30);
+    const pool = await latestPool(limit, excludeIds, 30);
     return rowsToArticles(balanceByCategory(pool, limit));
   },
-  ["latest-articles-v3"],
+  ["latest-articles-v4"],
   { revalidate: 600, tags: ["content"] }
 );
 
@@ -387,10 +387,30 @@ function balanceByCategory(
   return picked.sort((a, b) => freshness(b) - freshness(a)).slice(0, limit);
 }
 
+/**
+ * The Latest pool, fetched in two parts. Tech news publishes far more than
+ * design sources, so one newest-first query was mostly tech after a weekend
+ * and the design-first balancing had nothing to work with: three tech
+ * stories opened Latest on 30 Nov 2026. Design and AI come first; a small
+ * tech pool only backfills.
+ */
+async function latestPool(
+  limit: number,
+  excludeIds: string[],
+  withinDays: number
+): Promise<ArticleWithSource[]> {
+  const [main, tech] = await Promise.all([
+    fetchLatestPool(limit * 10, excludeIds, withinDays, "exclude-tech"),
+    fetchLatestPool(limit * 2, excludeIds, withinDays, "only-tech"),
+  ]);
+  return [...main, ...tech];
+}
+
 async function fetchLatestPool(
   poolSize: number,
   excludeIds: string[],
-  withinDays: number
+  withinDays: number,
+  tech: "any" | "exclude-tech" | "only-tech" = "any"
 ): Promise<ArticleWithSource[]> {
   const sb = createPublicClient();
   const cutoff = new Date(Date.now() - withinDays * 24 * 3600 * 1000).toISOString();
@@ -408,6 +428,8 @@ async function fetchLatestPool(
     .order("published_at", { ascending: false, nullsFirst: false })
     .limit(Math.max(poolSize, 30) + excludeIds.length);
   if (excludeIds.length) q = q.not("id", "in", `(${excludeIds.join(",")})`);
+  if (tech === "exclude-tech") q = q.neq("category", "tech-news");
+  if (tech === "only-tech") q = q.eq("category", "tech-news");
   const { data, error } = await q;
   if (error) throw error;
   // Content filter: drop off-brand deal/listicle/gadget items from the feed
