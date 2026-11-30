@@ -131,6 +131,23 @@ export function pickCuration(
   const mustReadCount = opts?.mustReadCount ?? 5;
   const avoid = opts?.avoidFeatured ?? new Set<string>();
 
+  // Gallery stories with a real write-up (Abduzeedo's brand-identity pieces)
+  // are kept aside as a fallback LEAD: on a quiet weekend they beat leading
+  // with a non-design podcast (a16z on home robots led 30 Nov 2026).
+  const galleryLeads = rows
+    .filter(
+      (r) =>
+        r.source.type === "gallery" &&
+        !!r.summary &&
+        r.summary.length >= 20 &&
+        !isOffBrand(r.title, r.original_url) &&
+        !isAiThemed(r.title) &&
+        showsImage(r) &&
+        !avoid.has(r.id)
+    )
+    .map(scoreOne)
+    .sort((a, b) => b.score - a.score);
+
   // Filter out items we'd never feature.
   const eligible = rows.filter((r) => {
     if (FORBIDDEN_TYPES.has(r.source.type)) return false;
@@ -162,11 +179,25 @@ export function pickCuration(
   // categories. Each rule relaxes only if it would leave nothing.
   const unseen = featurable.filter((s) => !avoid.has(s.row.id));
   const notClip = (unseen.length ? unseen : featurable).filter((s) => !isShortClip(s.row.original_url));
-  const designLead = notClip.filter(
+  // Strictest first: design categories only (no podcasts or product), then
+  // anything not AI or tech. Podcasts and business stories can still be
+  // must-reads; they only lead when no design story exists.
+  const DESIGN_LEAD_CATS = new Set(["design-tools", "ux-thinking", "inspiration", "youtube", "newsletters"]);
+  const nonAi = notClip.filter(
     (s) => !isAiThemed(s.row.title) && s.row.category !== "ai-tools" && s.row.category !== "tech-news"
   );
-  const leadPool = designLead.length ? designLead : notClip.length ? notClip : unseen.length ? unseen : featurable;
+  const designLead = nonAi.filter((s) => DESIGN_LEAD_CATS.has(s.row.category));
+  const leadPool = designLead.length
+    ? designLead
+    : nonAi.length
+      ? nonAi
+      : notClip.length
+        ? notClip
+        : unseen.length
+          ? unseen
+          : featurable;
   const withImg = leadPool.filter((s) => showsImage(s.row));
+  const freshGallery = galleryLeads.filter((s) => ageHours(s.row) <= 48);
   const t1 = (maxH: number) =>
     withImg.find(
       (s) => sourcePriority(s.row.source.slug) === 1 && ageHours(s.row) <= maxH
@@ -176,6 +207,8 @@ export function pickCuration(
     t1(36) ??
     t1(48) ??
     withImg.find((s) => ageHours(s.row) <= 48) ??
+    freshGallery[0] ??
+    nonAi.filter((s) => showsImage(s.row)).find((s) => ageHours(s.row) <= 48) ??
     withImg[0] ??
     leadPool[0] ??
     null;
@@ -211,6 +244,7 @@ export function pickCuration(
   // from the hero (a human curator's companion to the lead story).
   const editorsPick =
     leadPool.find((s) => s.row.id !== hero?.id && showsImage(s.row))?.row ??
+    freshGallery.find((s) => s.row.id !== hero?.id)?.row ??
     null;
 
   return { hero, mustReads, editorsPick, ranked };
