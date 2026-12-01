@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   title: "Designator",
   description:
     `A daily briefing for product designers. Curated updates from Figma, NN/g, UX Collective, Lenny's, The Verge and ${SOURCES.length - 5} more trusted sources, summarized so you stay current in under five minutes.`,
-  // og:image / twitter:image come from app/opengraph-image.tsx automatically.
+  // og:image / twitter:image = the Product Hunt banner (app/opengraph-image.png, twitter-image.png).
   openGraph: {
     type: "website",
     siteName: "Designator",
