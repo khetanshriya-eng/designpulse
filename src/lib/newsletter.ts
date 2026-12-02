@@ -232,7 +232,9 @@ export function renderDigestHtml(
   editionName: string,
   dateLabel: string,
   /** Today's edition page: a stable link readers can pass on. */
-  editionUrl: string = SITE
+  editionUrl: string = SITE,
+  /** One-off note to readers for this day only (see DAY_NOTES). */
+  note: { lead: string; body: string } | null = null
 ): string {
   // utm tags let Clarity/GA tell email-driven visits (and passed-on links)
   // apart from search and direct traffic.
@@ -327,7 +329,7 @@ ${nightCatRules}
      stories so the preview pitches the edition instead of repeating the
      wordmark's alt text. Hidden in the opened email. -->
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${CARD_BG};opacity:0;">${esc(
-  articles.slice(1, 4).map((a) => a.title).join(" · ")
+  [note?.lead, articles.slice(1, 4).map((a) => a.title).join(" · ")].filter(Boolean).join(" ")
 )}&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="dm-page" style="background:${PAGE_BG};padding:16px 8px;">
   <tr>
@@ -352,7 +354,17 @@ ${nightCatRules}
             <div class="dm-edname" style="font-family:${SANS};font-size:22px;line-height:1.25;font-weight:bold;color:${NAVY};margin-top:6px;">${esc(editionName)}</div>
           </td>
         </tr>
-        <!-- Intro line (keeps the email from being 100% links) -->
+${
+  note
+    ? `        <!-- One-off note to readers (DAY_NOTES) -->
+        <tr>
+          <td style="padding:16px 24px 0;">
+            <p class="dm-intro" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${INTRO};margin:0;"><b>${esc(note.lead)}</b> ${esc(note.body)}</p>
+          </td>
+        </tr>
+`
+    : ""
+}        <!-- Intro line (keeps the email from being 100% links) -->
         <tr>
           <td style="padding:16px 24px 20px;">
             <p class="dm-intro" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${INTRO};margin:0;">Good morning. Here are today's ${articles.length} best design stories, picked from ${SOURCES.length} sources and summarised so you can catch up in five minutes.</p>
@@ -711,6 +723,19 @@ async function sendViaResend(
  * {@link PASSES}) with a floor of {@link DIGEST_MIN}; below
  * {@link DIGEST_HARD_MIN} the day is skipped.
  */
+/**
+ * One-off notes shown above the intro (and first in the inbox preview) on a
+ * single IST day. Remove an entry once its day has passed.
+ */
+const DAY_NOTES: Record<string, { lead: string; body: string }> = {
+  // The watchdog ran 21 h late and sent an early version at 04:12 IST.
+  "2026-12-03": {
+    lead: "Quick note from Aditya:",
+    body:
+      "a scheduling glitch sent you an early email at 4 AM, before today's stories were picked. Sorry for the wake-up. This one's the real edition, and it's fixed.",
+  },
+};
+
 export async function runSendDigest(
   opts: {
     log?: Logger;
@@ -854,7 +879,8 @@ export async function runSendDigest(
     })),
     getEditionName(isoDate),
     dateLabel,
-    `${SITE}/edition/${istToday()}`
+    `${SITE}/edition/${istToday()}`,
+    DAY_NOTES[istToday()] ?? null
   );
 
   const resendKey = process.env.RESEND_API_KEY;
