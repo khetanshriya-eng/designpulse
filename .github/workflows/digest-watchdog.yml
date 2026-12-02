@@ -58,6 +58,18 @@ jobs:
 
           bad=0
 
+          # GitHub can start this run many hours late (21 h on 2 Dec 2026). A
+          # run that lands after IST midnight but before the 06:00 IST morning
+          # cron would see "today" as unsent and email the previous day's
+          # stories at 4 AM, which also blocks the real send. So only recover
+          # between 07:00 and 23:59 IST; outside that, just report.
+          ist_hour=$(TZ=Asia/Kolkata date +%-H)
+          if [ "$ist_hour" -lt 7 ]; then
+            echo "::notice::running at ${ist_hour}:xx IST, before the morning send; checking only, no recovery"
+            echo "subscribers: $subs"
+            exit 0
+          fi
+
           # Subscriber count — logged every run so growth (or a drop) is
           # visible in the Actions history. Zero is almost always a bug
           # (bad API key / list wiped), so warn on it.
