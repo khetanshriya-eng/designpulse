@@ -730,9 +730,9 @@ async function sendViaResend(
 const DAY_NOTES: Record<string, { lead: string; body: string }> = {
   // The watchdog ran 21 h late and sent an early version at 04:12 IST.
   "2026-12-03": {
-    lead: "Sorry about the 4 AM email.",
+    lead: "Quick note from Aditya:",
     body:
-      "A scheduling glitch sent you an early draft before today's edition was ready. This is the real one: fresh stories from overnight, led by today's top pick, in the same order as the site. The glitch is fixed.",
+      "a scheduling glitch sent you an early email at 4 AM, before today's stories were picked. Sorry for the wake-up. This one's the real edition, and it's fixed.",
   },
 };
 
