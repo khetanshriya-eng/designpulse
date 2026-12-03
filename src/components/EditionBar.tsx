@@ -99,7 +99,7 @@ export function EditionBar({
 
   return (
     <div className="site-container">
-      <div className="relative flex flex-wrap items-end justify-between gap-x-3 gap-y-3 pt-4 pb-2">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-3 pt-4 pb-2 sm:flex sm:flex-wrap sm:justify-between">
         {/* What this is, in words: "Today's edition · date", then the
             edition's own name. A bare name read as a mystery heading to
             first-time visitors (2026-11-26). */}
@@ -129,7 +129,7 @@ export function EditionBar({
             onClick={() => setOpen((v) => !v)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="order-3 sm:order-none group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
+            className="order-3 sm:order-none justify-self-start group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
           >
             Past editions
             <span
