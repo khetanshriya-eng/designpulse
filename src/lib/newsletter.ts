@@ -228,6 +228,11 @@ function stripDashes(s: string): string {
  * - Apple Mail / Outlook (~65% of opens) honor the prefers-color-scheme block
  *   and get the hand-authored TRUE night edition (deep canvas, lime chips).
  * - No decoy background-colors, no blend-mode dependence (refuted/fragile).
+ * - No filled colour behind live text anywhere (chips, buttons, footer):
+ *   Gmail iOS flips the fill's lightness but keeps its hue, so lime turned dark
+ *   green and navy turned lavender (owner, 3 Dec 2026). Buttons and chips are
+ *   outlined; the footer sits on the card. Fills stay only on text-free pinned
+ *   surfaces (purple band, lime keylines).
  */
 export function renderDigestHtml(
   articles: DigestArticle[],
@@ -269,7 +274,7 @@ export function renderDigestHtml(
           ${leadImage}
           <table role="presentation" cellpadding="0" cellspacing="0" border="0">
             <tr>
-              <td class="dm-chip" style="background:${PURPLE};border:2px solid ${NAVY};font-family:${MONO};font-size:12px;line-height:1;font-weight:bold;color:${CREAM};padding:3px 9px;">${i + 1}</td>
+              <td class="dm-chip" style="border:2px solid ${PURPLE};font-family:${MONO};font-size:12px;line-height:1;font-weight:bold;color:${PURPLE};padding:3px 9px;">${i + 1}</td>
               <td class="dm-cat-${esc(a.category)}" style="padding-left:12px;font-family:${MONO};font-size:11px;line-height:1;font-weight:bold;letter-spacing:2px;color:${catColor};white-space:nowrap;">${esc(cat.toUpperCase())}</td>
             </tr>
           </table>
@@ -382,23 +387,24 @@ ${
             <a href="${esc(shareUrl)}" class="dm-title" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${PURPLE};text-decoration:underline;">${esc(shareLabel)}</a>
           </td>
         </tr>
-        <!-- CTA band: unpinned navy — inverts to a lavender callout card. -->
+        <!-- CTA: outlined button on the card surface (no filled colour
+             behind text, so Gmail iOS's inversion stays readable). -->
         <tr>
-          <td align="center" style="background:${NAVY};padding:24px;">
-            <a href="${esc(utm(SITE, "full-edition"))}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${CREAM};border:2px solid ${CREAM};padding:12px 20px;text-decoration:none;display:inline-block;">See today's full edition&nbsp;→</a>
+          <td align="center" class="dm-cell" style="padding:24px;border-top:2px solid ${NAVY};">
+            <a href="${esc(utm(SITE, "full-edition"))}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${NAVY};border:2px solid ${NAVY};border-right-width:5px;border-bottom-width:5px;padding:12px 20px;text-decoration:none;display:inline-block;">See today's full edition&nbsp;→</a>
           </td>
         </tr>
         <!-- Pinned lime keyline above the footer -->
         <tr>
           <td class="gp-lime" style="background-color:${LIME};background-image:linear-gradient(${LIME},${LIME});height:4px;line-height:4px;font-size:0;">&nbsp;</td>
         </tr>
-        <!-- Footer: unpinned navy, solid colors only. -->
+        <!-- Footer: card surface, plain text (inverts cleanly). -->
         <tr>
-          <td style="background:${NAVY};padding:18px 24px;">
-            <p style="font-family:${MONO};font-size:12px;line-height:1.7;color:#e3def0;margin:0;">
-              You're getting this because you subscribed to <a href="${SITE}" style="color:${CREAM};font-weight:bold;text-decoration:none;">Designator</a>, the daily briefing for product designers.<br />
-              <a href="${UNSUB_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">Unsubscribe</a>
-              &nbsp;·&nbsp; <a href="${SITE}" style="color:${CREAM};text-decoration:underline;">designatorapp.com</a>
+          <td style="padding:18px 24px;">
+            <p class="dm-sum" style="font-family:${MONO};font-size:12px;line-height:1.7;color:${GRAY};margin:0;">
+              You're getting this because you subscribed to <a href="${SITE}" class="dm-title" style="color:${NAVY};font-weight:bold;text-decoration:none;">Designator</a>, the daily briefing for product designers.<br />
+              <a href="${UNSUB_PLACEHOLDER}" class="dm-title" style="color:${NAVY};text-decoration:underline;">Unsubscribe</a>
+              &nbsp;·&nbsp; <a href="${SITE}" class="dm-title" style="color:${NAVY};text-decoration:underline;">designatorapp.com</a>
             </p>
           </td>
         </tr>
@@ -478,7 +484,7 @@ export function renderWelcomeEmail(
     .dm-title { color: #f0ecff !important; }
     .dm-sum { color: #c4bdd3 !important; }
     .dm-foot { color: #9e8cff !important; }
-    .dm-ctabtn { background: ${LIME} !important; color: ${NAVY} !important; }
+    .dm-ctabtn { color: ${LIME} !important; border-color: ${LIME} !important; }
   }
 </style>
 </head>
@@ -508,7 +514,7 @@ export function renderWelcomeEmail(
         </tr>
         <tr>
           <td style="padding:0 24px 22px;">
-            <a href="${btnHref}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${NAVY};background:${LIME};padding:12px 20px;border:2px solid ${NAVY};text-decoration:none;display:inline-block;">${btnLabel}&nbsp;→</a>${
+            <a href="${btnHref}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${NAVY};padding:12px 20px;border:2px solid ${NAVY};border-right-width:5px;border-bottom-width:5px;text-decoration:none;display:inline-block;">${btnLabel}&nbsp;→</a>${
   confirm
     ? `<p class="dm-sum" style="font-family:${SANS};font-size:13px;line-height:1.55;color:${GRAY};margin:12px 0 0;">Didn't sign up? Ignore this and you won't hear from us.</p>`
     : ""
@@ -526,8 +532,8 @@ export function renderWelcomeEmail(
           </td>
         </tr>
         <tr>
-          <td style="background:${NAVY};padding:16px 24px;">
-            <p class="dm-foot" style="font-family:${MONO};font-size:12px;line-height:1;color:${CREAM};margin:0;">Aditya, Confused Designer</p>
+          <td style="padding:0 24px 22px;">
+            <p class="dm-foot" style="font-family:${MONO};font-size:12px;line-height:1;color:${PURPLE};margin:0;">Aditya, Confused Designer</p>
           </td>
         </tr>
       </table>
