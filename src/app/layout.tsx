@@ -12,6 +12,7 @@ import { OutboundTracker } from "@/components/OutboundTracker";
 import { SOURCES } from "@/data/sources";
 import { EngagementBeacon } from "@/components/EngagementBeacon";
 import { InternalSwitch } from "@/components/InternalSwitch";
+import { ConfirmBanner } from "@/components/ConfirmBanner";
 import { SITE_URL } from "@/lib/site";
 
 // Pixel face — chrome accents (logo, badges, kickers, nav).
@@ -139,7 +140,7 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var k='designator-subscribed';if(/[?&]utm_source=designator-email\\b/.test(location.search))localStorage.setItem(k,'1');if(localStorage.getItem(k)==='1')document.documentElement.dataset.subscribed='1';}catch(e){}",
+              "try{var k='designator-subscribed';if(/[?&](utm_source=designator-email\\b|confirmed=(yes|already)\\b)/.test(location.search))localStorage.setItem(k,'1');if(localStorage.getItem(k)==='1')document.documentElement.dataset.subscribed='1';}catch(e){}",
           }}
         />
       </head>
@@ -168,7 +169,11 @@ export default function RootLayout({
             Skip to stories
           </a>
           <Navigation />
-          <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">
+            {/* After tapping "Confirm my email" (/api/confirm redirects here). */}
+            <ConfirmBanner />
+            {children}
+          </main>
           <Footer />
         </div>
         {/* GA4 — production host only, App Router pageviews (see component). */}
