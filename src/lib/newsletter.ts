@@ -416,15 +416,32 @@ ${
  * navy footer, and the same prefers-color-scheme dark edition). Shares the
  * digest's palette constants so the two never drift.
  */
-export function renderWelcomeEmail(opts: { returning?: boolean } = {}): {
+export function renderWelcomeEmail(
+  opts: { returning?: boolean; confirmUrl?: string } = {}
+): {
   subject: string;
   html: string;
   text: string;
 } {
-  const heading = opts.returning ? "Welcome back." : "You're in.";
-  const subject = opts.returning
-    ? "✦ Welcome back to Designator"
-    : "✦ Welcome to Designator";
+  // With confirmUrl this is the double opt-in email: same welcome, but the
+  // main button confirms the address. Nothing is sent to the address again
+  // until that link is opened.
+  const confirm = opts.confirmUrl;
+  const heading = confirm
+    ? "One tap and you're in."
+    : opts.returning
+      ? "Welcome back."
+      : "You're in.";
+  const subject = confirm
+    ? "✦ Confirm your email for Designator"
+    : opts.returning
+      ? "✦ Welcome back to Designator"
+      : "✦ Welcome to Designator";
+  const nextLine = confirm
+    ? "Tap the button to confirm it's you. Your first edition lands the next morning."
+    : "Your first edition lands tomorrow morning. Today's is already live.";
+  const btnHref = confirm ?? SITE;
+  const btnLabel = confirm ? "Confirm my email" : "Read today's edition";
 
   const text = [
     `${heading} ✦`,
@@ -432,9 +449,11 @@ export function renderWelcomeEmail(opts: { returning?: boolean } = {}): {
     "Each morning you'll get Designator: the day's best design and product",
     "stories, summarized so you can catch up in five minutes.",
     "",
-    "Your first edition lands tomorrow morning. Today's is already live:",
-    SITE,
+    ...(confirm
+      ? ["Confirm it's you, and your first edition lands the next morning:", confirm]
+      : ["Your first edition lands tomorrow morning. Today's is already live:", SITE]),
     "",
+    ...(confirm ? ["Didn't sign up? Ignore this and you won't hear from us.", ""] : []),
     "One question: which design source do you read that Designator should",
     "add? Just hit reply. I read every one.",
     "",
@@ -484,12 +503,16 @@ export function renderWelcomeEmail(opts: { returning?: boolean } = {}): {
         <tr>
           <td style="padding:12px 24px 0;">
             <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 14px;">Each morning you'll get Designator: the day's best design and product stories, summarized so you can catch up in five minutes.</p>
-            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 20px;">Your first edition lands tomorrow morning. Today's is already live.</p>
+            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 20px;">${nextLine}</p>
           </td>
         </tr>
         <tr>
           <td style="padding:0 24px 22px;">
-            <a href="${SITE}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${NAVY};background:${LIME};padding:12px 20px;border:2px solid ${NAVY};text-decoration:none;display:inline-block;">Read today's edition&nbsp;→</a>
+            <a href="${btnHref}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${NAVY};background:${LIME};padding:12px 20px;border:2px solid ${NAVY};text-decoration:none;display:inline-block;">${btnLabel}&nbsp;→</a>${
+  confirm
+    ? `<p class="dm-sum" style="font-family:${SANS};font-size:13px;line-height:1.55;color:${GRAY};margin:12px 0 0;">Didn't sign up? Ignore this and you won't hear from us.</p>`
+    : ""
+}
           </td>
         </tr>
         <tr>
