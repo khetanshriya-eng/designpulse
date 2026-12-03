@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getEditionName } from "@/lib/editionName";
-import { formatEditionDate } from "@/lib/format";
+import { formatEditionDateParts } from "@/lib/format";
 import { EditionPicker, loadEditionDates } from "./EditionPicker";
 import { todayIst } from "@/lib/lost";
 import { ShareEditionButton } from "./ShareEditionButton";
@@ -106,7 +106,12 @@ export function EditionBar({
         <div className="min-w-0">
           <p className="font-label text-[11px] uppercase tracking-[0.14em] text-accent">
             {isToday ? "Today's edition" : "Edition"}
-            <span className="text-ink-subtle"> · {formatEditionDate(shownDate)}</span>
+            {/* Weekday only from sm up: on phones it pushed this line edge to edge. */}
+            <span className="text-ink-subtle">
+              {" · "}
+              <span className="hidden sm:inline">{formatEditionDateParts(shownDate).weekday}, </span>
+              {formatEditionDateParts(shownDate).date}
+            </span>
           </p>
           <h2
             className="mt-0.5 font-heading text-[1.5rem] sm:text-[1.7rem] leading-[1.1] text-ink truncate"

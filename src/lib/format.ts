@@ -31,6 +31,15 @@ export function formatEditionDate(iso: string): string {
   });
 }
 
+/** "Thursday" and "3 December 2026", so phones can drop the weekday. */
+export function formatEditionDateParts(iso: string): { weekday: string; date: string } {
+  const d = new Date(iso + "T00:00:00");
+  return {
+    weekday: d.toLocaleDateString("en-GB", { weekday: "long" }),
+    date: d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+  };
+}
+
 export function formatReadTime(a: {
   readMinutes?: number;
   durationMinutes?: number;
