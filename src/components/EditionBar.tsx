@@ -103,7 +103,7 @@ export function EditionBar({
         {/* What this is, in words: "Today's edition · date", then the
             edition's own name. A bare name read as a mystery heading to
             first-time visitors (2026-11-26). */}
-        <div className="min-w-0">
+        <div className="order-1 min-w-0 flex-1">
           <p className="font-label text-[11px] uppercase tracking-[0.14em] text-accent">
             {isToday ? "Today's edition" : "Edition"}
             {/* Weekday only from sm up: on phones it pushed this line edge to edge. */}
@@ -121,13 +121,15 @@ export function EditionBar({
           </h2>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Phones: share sits beside the edition it copies, Past editions
+            wraps below. From sm up: both buttons together on the right. */}
+        <div className="contents sm:flex sm:order-2 sm:items-center sm:gap-3 sm:shrink-0">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
+            className="order-3 sm:order-none group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
           >
             Past editions
             <span
@@ -141,11 +143,13 @@ export function EditionBar({
               </svg>
             </span>
           </button>
-          {awaiting ? (
-            <NextDropChip ms={liveState.countdownMs} />
-          ) : (
-            <ShareEditionButton editionUrl={`${SITE_URL}/edition/${date}`} />
-          )}
+          <div className="order-2 sm:order-none shrink-0 self-center sm:self-auto">
+            {awaiting ? (
+              <NextDropChip ms={liveState.countdownMs} />
+            ) : (
+              <ShareEditionButton editionUrl={`${SITE_URL}/edition/${date}`} />
+            )}
+          </div>
         </div>
 
         <EditionPicker open={open} onClose={() => setOpen(false)} currentDate={date} />
