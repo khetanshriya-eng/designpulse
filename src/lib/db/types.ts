@@ -87,7 +87,7 @@ export type EditionRow = {
 // We have no DB views or functions yet, so those are empty Records.
 export type SubscriberRow = {
   email: string;
-  status: "active" | "unsubscribed";
+  status: "pending" | "active" | "unsubscribed"; // pending = signed up, not yet confirmed
   source: string | null;
   created_at: string;
   unsubscribed_at: string | null;

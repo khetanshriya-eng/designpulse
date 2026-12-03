@@ -36,12 +36,16 @@ export function SiteIntro({ sourceCount }: { sourceCount: number }) {
         </div>
 
         {status === "success" ? (
-          <p
-            className="font-label text-[13px] uppercase tracking-[0.06em] text-accent"
-            role="status"
-          >
-            ✦ {message} Check Spam or Promotions if it doesn&apos;t show up.
-          </p>
+          // Same width as the form it replaces, so the intro text keeps its
+          // column (unbounded, the line stretched and squeezed the heading).
+          <div role="status" className="w-full lg:w-[440px]">
+            <p className="font-label text-[13px] uppercase leading-snug tracking-[0.06em] text-accent">
+              ✦ {message}
+            </p>
+            <p className="mt-1.5 text-[13px] leading-normal text-ink-muted">
+              Not there in a few minutes? Check Spam or Promotions.
+            </p>
+          </div>
         ) : (
           <form
             onSubmit={submit}

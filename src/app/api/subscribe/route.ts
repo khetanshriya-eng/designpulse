@@ -1,8 +1,11 @@
 /**
  * POST /api/subscribe
  *
- * Adds an email to our own subscriber list (Supabase `subscribers`) and sends
- * a welcome email via Resend (skipped if RESEND_API_KEY is unset). Lightly abuse-hardened
+ * Double opt-in: adds the email to our own list (Supabase `subscribers`) as
+ * status='pending' and sends a confirm-your-email message via Resend. Only
+ * /api/confirm (a signed link in that email) makes it 'active', and the digest
+ * and every count read 'active' only — so a made-up address (abc.com, xyz.com)
+ * never becomes a subscriber, even when its domain accepts mail. Lightly abuse-hardened
  * (honeypot + per-IP rate limit) like /api/feedback, since it's a public
  * unauthenticated POST.
  */
@@ -12,6 +15,7 @@ import { renderWelcomeEmail } from "@/lib/newsletter";
 import { logger } from "@/lib/logger";
 import { sendAdminAlert } from "@/lib/notify";
 import { domainAcceptsMail } from "@/lib/email-domain";
+import { confirmUrl } from "@/lib/unsubscribe";
 
 export const dynamic = "force-dynamic";
 const log = logger("api.subscribe");
@@ -39,6 +43,18 @@ function rateLimited(ip: string): boolean {
   return false;
 }
 
+/**
+ * Placeholder and throwaway domains, refused up front with a clear message.
+ * Not the real defence (double opt-in is); just instant feedback for the
+ * obvious ones.
+ */
+const BLOCKED_DOMAINS = new Set([
+  "abc.com", "xyz.com", "test.com", "example.com", "example.net", "example.org",
+  "mailinator.com", "guerrillamail.com", "10minutemail.com", "yopmail.com",
+  "tempmail.com", "temp-mail.org", "sharklasers.com", "trashmail.com",
+  "getnada.com", "dispostable.com", "maildrop.cc", "throwawaymail.com",
+]);
+
 function validEmail(email: string): boolean {
   // Format check is deliberately loose; the domain check below catches
   // addresses that could never be delivered.
@@ -51,15 +67,18 @@ function validEmail(email: string): boolean {
  * like one family. Best-effort: logs on failure, never throws into the signup
  * response.
  */
-async function sendWelcomeEmail(email: string, returning = false): Promise<void> {
+async function sendConfirmEmail(email: string, returning = false): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    log.warn("welcome email skipped — no RESEND_API_KEY");
-    return;
+    log.warn("confirm email skipped — no RESEND_API_KEY");
+    return false;
   }
   const from =
     process.env.RESEND_FROM_EMAIL ?? "Designator <hello@designatorapp.com>";
-  const { subject, html, text } = renderWelcomeEmail({ returning });
+  const { subject, html, text } = renderWelcomeEmail({
+    returning,
+    confirmUrl: confirmUrl(email),
+  });
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -72,12 +91,14 @@ async function sendWelcomeEmail(email: string, returning = false): Promise<void>
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      log.warn("welcome email not delivered", { status: res.status, detail });
-    } else {
-      log.info("welcome email sent", { to: email });
+      log.warn("confirm email not delivered", { status: res.status, detail });
+      return false;
     }
+    log.info("confirm email sent", { to: email });
+    return true;
   } catch (err) {
-    log.warn("welcome email threw", { error: (err as Error).message });
+    log.warn("confirm email threw", { error: (err as Error).message });
+    return false;
   }
 }
 
@@ -112,6 +133,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (BLOCKED_DOMAINS.has(email.split("@")[1])) {
+    return Response.json(
+      { error: "Please use an email address you actually check." },
+      { status: 400 }
+    );
+  }
+
   // A domain that can't receive mail would bounce every daily send forever
   // (as a "transient" bounce that never self-suppresses). See lib/email-domain.
   if (!(await domainAcceptsMail(email.split("@")[1]))) {
@@ -125,7 +153,6 @@ export async function POST(req: NextRequest) {
   // status flip — no external suppression wall (that was the Buttondown
   // problem this migration removed).
   const sb = createServiceClient();
-  const now = new Date().toISOString();
   try {
     const { data: existing, error: readErr } = await sb
       .from("subscribers")
@@ -138,30 +165,34 @@ export async function POST(req: NextRequest) {
       return Response.json({ success: true, message: "You're already subscribed." });
     }
 
+    // New, unconfirmed, or previously unsubscribed: all go (back) to pending
+    // and get a fresh confirm link. Nothing is sent to the address again until
+    // its owner opens that link.
+    const returning = existing?.status === "unsubscribed";
     if (existing) {
-      // Was unsubscribed → they're back. Filling the form is fresh consent, so
-      // we honor it (the whole point of owning the list).
+      if (existing.status !== "pending") {
+        const { error } = await sb
+          .from("subscribers")
+          .update({ status: "pending", unsub_reason: null })
+          .eq("email", email);
+        if (error) throw error;
+      }
+    } else {
       const { error } = await sb
         .from("subscribers")
-        .update({ status: "active", resubscribed_at: now, unsub_reason: null })
-        .eq("email", email);
+        .insert({ email, status: "pending", source: "form" });
       if (error) throw error;
-      await sendWelcomeEmail(email, true);
-      return Response.json({
-        success: true,
-        message: "Welcome back — you're re-subscribed! First edition lands tomorrow morning.",
-      });
     }
 
-    // Brand new.
-    const { error } = await sb
-      .from("subscribers")
-      .insert({ email, status: "active", source: "form" });
-    if (error) throw error;
-    await sendWelcomeEmail(email);
+    if (!(await sendConfirmEmail(email, returning))) {
+      return Response.json(
+        { error: "We couldn't send the confirmation email. Try again in a moment." },
+        { status: 502 }
+      );
+    }
     return Response.json({
       success: true,
-      message: "You're in — check your inbox. First edition lands tomorrow morning.",
+      message: "Almost there. Check your inbox and tap the link to confirm.",
     });
   } catch (err) {
     // Never tell the user they subscribed if the write failed. Log + alert so

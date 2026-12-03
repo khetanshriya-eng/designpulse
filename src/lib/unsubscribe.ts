@@ -43,3 +43,27 @@ export function unsubscribeUrl(email: string): string {
   const e = normalize(email);
   return `${SITE}/api/unsubscribe?e=${encodeURIComponent(e)}&t=${unsubscribeToken(e)}`;
 }
+
+/**
+ * Confirm-your-email links (double opt-in). Signed with the same secret but a
+ * different purpose prefix, so an unsubscribe token can never confirm and
+ * vice versa.
+ */
+export function confirmToken(email: string): string {
+  return createHmac("sha256", secret())
+    .update(`confirm:${normalize(email)}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyConfirmToken(email: string, token: string): boolean {
+  if (!secret() || !token) return false;
+  const a = Buffer.from(token);
+  const b = Buffer.from(confirmToken(email));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function confirmUrl(email: string): string {
+  const e = normalize(email);
+  return `${SITE}/api/confirm?e=${encodeURIComponent(e)}&t=${confirmToken(e)}`;
+}
