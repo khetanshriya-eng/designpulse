@@ -45,19 +45,19 @@ export const metadata: Metadata = {
   verification: { google: "fiMMiZUjHCpCofsuJO6nn0ShoXOi5tnGYBqwzDRM8zw" },
   title: "Designator",
   description:
-    `A daily briefing for product designers. Curated updates from Figma, NN/g, UX Collective, Lenny's, The Verge and ${SOURCES.length - 5} more trusted sources, summarized so you stay current in under five minutes.`,
+    `Design news without the AI noise. Every morning Designator reads ${SOURCES.length} design, UX and product sources (Figma, NN/g, UX Collective, Lenny's and more), puts design first, keeps AI to a few slots, and summarises the best in five minutes.`,
   // og:image / twitter:image = the Product Hunt banner (app/opengraph-image.png, twitter-image.png).
   openGraph: {
     type: "website",
     siteName: "Designator",
     title: "Designator",
-    description: `Your daily design briefing: ${SOURCES.length} sources, summarized.`,
+    description: `Design news without the AI noise: ${SOURCES.length} sources, one five-minute morning briefing.`,
     url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
     title: "Designator",
-    description: `Your daily design briefing: ${SOURCES.length} sources, summarized.`,
+    description: `Design news without the AI noise: ${SOURCES.length} sources, one five-minute morning briefing.`,
   },
   // RSS autodiscovery — readers find /api/rss when the site URL is pasted in.
   alternates: {

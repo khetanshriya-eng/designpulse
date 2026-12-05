@@ -16,6 +16,7 @@ import { EditionBar } from "@/components/EditionBar";
 import { formatEditionDate } from "@/lib/format";
 import { getEdition, getArticlesForEdition, listEditionDates } from "@/lib/data/queries";
 import type { SourceCategory } from "@/data/sources";
+import { SiteIntro } from "@/components/SiteIntro";
 import type { Article } from "@/data/articles";
 import { SITE_URL } from "@/lib/site";
 import { NewsletterCTA } from "@/components/NewsletterCTA";
@@ -277,6 +278,9 @@ export default async function EditionPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: editionJsonLd(edition.date, listed) }}
       />
+      {/* Visitors from ChatGPT and shared links land here, not on the
+          homepage: same first screen, about this edition's day. */}
+      <SiteIntro />
       {/* Named edition + date picker + share (replaces the old prev/next nav). */}
       <EditionBar date={edition.date} />
 

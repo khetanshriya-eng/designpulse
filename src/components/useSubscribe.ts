@@ -20,6 +20,13 @@ export function useSubscribe() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (status === "loading") return;
+    // Forms use noValidate, so the empty case gets our own words instead of
+    // the browser's tooltip (which Clarity recorded as a dead click).
+    if (!email.trim()) {
+      setMessage("Add your email first.");
+      setStatus("error");
+      return;
+    }
     setStatus("loading");
     setMessage("");
     try {

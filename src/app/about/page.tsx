@@ -69,7 +69,10 @@ export default function AboutPage() {
             It&apos;s opinionated on purpose — this isn&apos;t a firehose. The
             feed is weighted toward design and product, not just whatever
             published most recently. Tech news has a seat at the table; it just
-            doesn&apos;t get to run the room.
+            doesn&apos;t get to run the room. The same goes for AI: almost
+            every source writes about it now, so a plain &ldquo;most
+            popular&rdquo; ranking would hand it every top spot. Here it gets
+            a fixed number of slots, and design leads every edition.
           </p>
         </div>
       </Section>
