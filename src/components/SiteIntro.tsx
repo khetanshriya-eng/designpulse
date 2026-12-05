@@ -23,10 +23,12 @@ export function SiteIntro() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <section className="site-intro site-container pt-8 pb-8 sm:pt-12 sm:pb-10">
-      <div className="mx-auto flex max-w-[640px] flex-col items-center gap-5 text-center">
+    <section className="site-intro site-container">
+      {/* Matches mockup A: one line at 64px, the box under it, a 3px rule
+          closing the band before the edition starts. */}
+      <div className="flex flex-col items-center gap-[22px] border-b-[3px] border-[color:var(--card-border)] pt-10 pb-9 text-center sm:pt-14 sm:pb-11">
         <h1
-          className="font-heading text-[2.4rem] sm:text-[3.6rem] leading-[1] text-ink"
+          className="font-heading text-[2.6rem] sm:text-[4rem] leading-[1] text-ink"
           style={{ textWrap: "balance" }}
         >
           Design news, minus the AI noise.
@@ -42,7 +44,7 @@ export function SiteIntro() {
             </p>
           </div>
         ) : (
-          <div className="w-full max-w-[520px]">
+          <div className="w-full max-w-[560px]">
             <form
               onSubmit={(e) => {
                 if (!email.trim()) inputRef.current?.focus();
@@ -76,7 +78,7 @@ export function SiteIntro() {
               <button
                 type="submit"
                 disabled={status === "loading"}
-                className="h-12 shrink-0 px-6 font-pixel text-[14px] text-[#1a1340] bg-[color:var(--color-lime)] border-[3px] border-[color:var(--card-border)] shadow-[4px_4px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                className="h-12 shrink-0 px-[22px] font-pixel font-bold text-[15px] text-[#1a1340] bg-[color:var(--color-lime)] border-[3px] border-[color:var(--card-border)] shadow-[4px_4px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
               >
                 {status === "loading" ? "…" : "Get it at 6 am"}
               </button>
