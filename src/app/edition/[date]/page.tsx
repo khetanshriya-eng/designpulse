@@ -14,8 +14,8 @@ import { CategorySections } from "@/components/CategorySections";
 import { InspirationStrip } from "@/components/InspirationStrip";
 import { EditionBar } from "@/components/EditionBar";
 import { formatEditionDate } from "@/lib/format";
-import { getEdition, getArticlesForEdition, getDayStats, listEditionDates } from "@/lib/data/queries";
-import { SOURCES, type SourceCategory } from "@/data/sources";
+import { getEdition, getArticlesForEdition, listEditionDates } from "@/lib/data/queries";
+import type { SourceCategory } from "@/data/sources";
 import { SiteIntro } from "@/components/SiteIntro";
 import type { Article } from "@/data/articles";
 import { SITE_URL } from "@/lib/site";
@@ -129,10 +129,9 @@ export default async function EditionPage({
   const { date } = await params;
   if (!DATE_RE.test(date)) notFound();
 
-  const [edition, dayPool, dayStats] = await Promise.all([
+  const [edition, dayPool] = await Promise.all([
     getEdition(date),
     getArticlesForEdition(date),
-    getDayStats(date).catch(() => null),
   ]);
 
   // Dead ends inside a real date: before launch, not out yet, or a day the
@@ -281,15 +280,7 @@ export default async function EditionPage({
       />
       {/* Visitors from ChatGPT and shared links land here, not on the
           homepage: same first screen, about this edition's day. */}
-      <SiteIntro
-        sourceCount={SOURCES.length}
-        stats={dayStats}
-        headlines={mustReads
-          .filter((a) => a.id !== edition.hero?.id)
-          .slice(0, 3)
-          .map((a) => ({ id: a.id, title: a.title, url: a.url }))}
-        dayLabel={shortEditionDate(date)}
-      />
+      <SiteIntro />
       {/* Named edition + date picker + share (replaces the old prev/next nav). */}
       <EditionBar date={edition.date} />
 

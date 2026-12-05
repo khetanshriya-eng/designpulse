@@ -11,7 +11,7 @@ import { SiteIntro } from "@/components/SiteIntro";
 import { isAiThemed } from "@/lib/ai-themed";
 import { hasRealImage } from "@/lib/article-image";
 import { SectionHeader } from "@/components/SectionHeader";
-import { getByCategory, getDayStats, getEdition, getLatest } from "@/lib/data/queries";
+import { getByCategory, getEdition, getLatest } from "@/lib/data/queries";
 import { SOURCES, type SourceCategory } from "@/data/sources";
 import type { Article } from "@/data/articles";
 
@@ -29,17 +29,6 @@ export const metadata: Metadata = {
     types: { "application/rss+xml": "/api/rss" },
   },
 };
-
-/**
- * Three more of the edition's picks for the first screen: its must-reads,
- * minus the top story (which sits right below the intro as the hero card).
- */
-function introHeadlines(hero: Article | null, mustReads: Article[]) {
-  return mustReads
-    .filter((a) => a.id !== hero?.id)
-    .slice(0, 3)
-    .map((a) => ({ id: a.id, title: a.title, url: a.url }));
-}
 
 /** Epoch ms `h` hours ago (module scope: render must not call Date.now()). */
 function hoursAgo(h: number): number {
@@ -70,7 +59,6 @@ export default async function Home() {
     inspirationPool,
     productPool,
     podcastPool,
-    dayStats,
   ] = await Promise.all([
     getLatest(6, excludeFromLatest),
     getByCategory("ai-tools", 12, excludeFromLatest),
@@ -81,7 +69,6 @@ export default async function Home() {
     getByCategory("inspiration", 8),
     getByCategory("product", 6, excludeFromLatest),
     getByCategory("podcasts", 6, excludeFromLatest),
-    getDayStats(edition.date).catch(() => null),
   ]);
 
   const WEEK = 168; // hours
@@ -154,11 +141,7 @@ export default async function Home() {
       {/* Named edition + date picker + share. `live`: on the homepage the bar
           rolls the date to "today" at IST midnight and shows a countdown to the
           morning drop, since the day's edition isn't curated until ~06:00 IST. */}
-      <SiteIntro
-        sourceCount={SOURCES.length}
-        stats={dayStats}
-        headlines={introHeadlines(edition.hero, edition.mustReads)}
-      />
+      <SiteIntro />
       <EditionBar date={edition.date} live />
 
       {/* Hero — starts promptly after the edition bar. */}

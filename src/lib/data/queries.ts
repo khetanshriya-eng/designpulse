@@ -736,36 +736,6 @@ export const getArchiveEditions = unstable_cache(
   { revalidate: 600, tags: ["content"] }
 );
 
-/**
- * What came in for an edition: stories published in the 24 h before it went
- * out (06:00 IST = 00:30 UTC, same window as the archive count) and how many
- * of those are about AI. The first screen shows it as proof of the promise
- * ("design first, AI kept in its place"), and it changes every day.
- */
-export const getDayStats = unstable_cache(
-  async (date: string): Promise<{ incoming: number; ai: number }> => {
-    const endMs = Date.parse(`${date}T00:30:00.000Z`);
-    const from = new Date(endMs - 24 * 3600 * 1000).toISOString();
-    const to = new Date(endMs).toISOString();
-    const sb = createPublicClient();
-    const { data, error } = await sb
-      .from("articles")
-      .select("title")
-      .not("summary", "is", null)
-      .neq("summary", "")
-      .not("title", "is", null)
-      .not("title", "ilike", "http%")
-      .gte("published_at", from)
-      .lt("published_at", to)
-      .limit(1000);
-    if (error) throw error;
-    const titles = ((data ?? []) as { title: string }[]).map((r) => r.title);
-    return { incoming: titles.length, ai: titles.filter(isAiThemed).length };
-  },
-  ["day-stats-v1"],
-  { revalidate: 600, tags: ["content"] }
-);
-
 /** Total article count for the nav "N stories curated" meter. Cached (10 min). */
 export const getArticleCount = unstable_cache(
   async (): Promise<number> => {
