@@ -23,16 +23,14 @@ export function SiteIntro() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <section
-      className="site-intro"
-      style={{ background: "var(--nav-bg)", color: "var(--nav-ink)" }}
-    >
-      {/* Mockup "A3 · Purple, joined to the nav": a full-width band in the
-          nav's own colour (purple by day, navy at night), headline in the
-          nav's ink, lime button. Replaced the 3px rule (owner, 2026-12-05). */}
-      <div className="site-container flex flex-col items-center gap-[22px] pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
+    <section className="site-intro site-container">
+      {/* Mockup "A1 · No line, just space": no band colour, no rule; space
+          alone separates the promise from the edition. A purple band joined
+          to the nav was tried and rejected (the light category bar splits
+          it), as were tinted bands. */}
+      <div className="flex flex-col items-center gap-[22px] pt-10 pb-12 text-center sm:pt-14 sm:pb-14">
         <h1
-          className="font-heading text-[2.6rem] sm:text-[4rem] leading-[1]"
+          className="font-heading text-[2.6rem] sm:text-[4rem] leading-[1] text-ink"
           style={{ textWrap: "balance" }}
         >
           Design news, minus the AI noise.
@@ -40,10 +38,10 @@ export function SiteIntro() {
 
         {status === "success" ? (
           <div role="status" className="max-w-[440px]">
-            <p className="font-label text-[13px] uppercase leading-snug tracking-[0.06em]" style={{ color: "var(--color-lime)" }}>
+            <p className="font-label text-[13px] uppercase leading-snug tracking-[0.06em] text-accent">
               ✦ {message}
             </p>
-            <p className="mt-1.5 text-[13px] leading-normal opacity-85">
+            <p className="mt-1.5 text-[13px] leading-normal text-ink-muted">
               Not there in a few minutes? Check Spam or Promotions.
             </p>
           </div>
@@ -91,8 +89,7 @@ export function SiteIntro() {
               <p
                 id="intro-signup-error"
                 role="alert"
-                className="mt-2 text-left text-[13px] leading-normal"
-                style={{ color: "var(--color-lime)" }}
+                className="mt-2 text-left text-[13px] leading-normal text-accent"
               >
                 {message}
               </p>
