@@ -74,6 +74,7 @@ export function NewsletterCTA() {
               </p>
 
               <form
+                noValidate
                 onSubmit={submit}
                 className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-stretch max-w-[560px]"
               >
