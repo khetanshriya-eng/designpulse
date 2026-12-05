@@ -284,8 +284,8 @@ export default async function EditionPage({
       <SiteIntro
         sourceCount={SOURCES.length}
         stats={dayStats}
-        headlines={[edition.hero, ...mustReads]
-          .filter((a): a is Article => !!a)
+        headlines={mustReads
+          .filter((a) => a.id !== edition.hero?.id)
           .slice(0, 3)
           .map((a) => ({ id: a.id, title: a.title, url: a.url }))}
         dayLabel={shortEditionDate(date)}

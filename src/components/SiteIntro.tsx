@@ -14,8 +14,8 @@ export type IntroHeadline = { id: string; title: string; url: string };
  *
  * - Promise: "Design news without the AI noise." The ranking rule is the hook.
  * - Today: how many stories came in and how many were about AI (getDayStats),
- *   then the edition's lead stories, so the reader sees in seconds what the
- *   five minutes buy.
+ *   then three more of the edition's picks (the top story sits right below as
+ *   the hero card), so the reader sees in seconds what the five minutes buy.
  * - Signup beside it, with an inline note when the box is empty (the browser's
  *   own tooltip read as a dead click in Clarity).
  *
@@ -67,7 +67,12 @@ export function SiteIntro({
                 </p>
               )}
               {headlines.length > 0 && (
-                <ul className="mt-2 space-y-1.5">
+                <p className="mt-2 text-[13px] text-ink-muted">
+                  Besides the top story below:
+                </p>
+              )}
+              {headlines.length > 0 && (
+                <ul className="mt-1.5 space-y-1.5">
                   {headlines.map((h) => (
                     <li key={h.id} className="flex gap-2 text-[14px] leading-snug">
                       <span aria-hidden className="text-accent">✦</span>

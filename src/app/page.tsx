@@ -30,11 +30,13 @@ export const metadata: Metadata = {
   },
 };
 
-/** The edition's lead stories for the first screen: the top story + 2 must-reads. */
+/**
+ * Three more of the edition's picks for the first screen: its must-reads,
+ * minus the top story (which sits right below the intro as the hero card).
+ */
 function introHeadlines(hero: Article | null, mustReads: Article[]) {
-  return [hero, ...mustReads]
-    .filter((a): a is Article => !!a)
-    .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i)
+  return mustReads
+    .filter((a) => a.id !== hero?.id)
     .slice(0, 3)
     .map((a) => ({ id: a.id, title: a.title, url: a.url }));
 }
