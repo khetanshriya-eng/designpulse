@@ -75,7 +75,7 @@ export function SiteIntro() {
                 aria-label="Email address for the daily edition"
                 aria-invalid={status === "error"}
                 aria-describedby={status === "error" ? "intro-signup-error" : undefined}
-                className="h-12 min-w-0 flex-1 bg-[color:var(--color-card)] px-3.5 text-[15px] text-ink outline-none border-[3px] border-[color:var(--card-border)] placeholder:text-ink-subtle focus-visible:border-accent"
+                className="h-12 w-full min-w-0 shrink-0 sm:w-auto sm:flex-1 bg-[color:var(--color-card)] px-3.5 text-[15px] text-ink outline-none border-[3px] border-[color:var(--card-border)] placeholder:text-ink-subtle focus-visible:border-accent"
               />
               <button
                 type="submit"
