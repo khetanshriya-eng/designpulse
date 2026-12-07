@@ -96,7 +96,7 @@ export function NewsletterCTA() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@studio.com"
                   aria-label="Email address"
-                  className="h-12 min-w-0 flex-1 bg-[color:var(--color-card)] text-ink text-[15px] px-4 border-[3px] border-[color:var(--card-border)] outline-none placeholder:text-ink-subtle focus-visible:border-accent"
+                  className="h-12 w-full min-w-0 shrink-0 sm:w-auto sm:flex-1 bg-[color:var(--color-card)] text-ink text-[15px] px-4 border-[3px] border-[color:var(--card-border)] outline-none placeholder:text-ink-subtle focus-visible:border-accent"
                 />
                 <button
                   type="submit"
