@@ -39,11 +39,7 @@ export function StoryShare({
       return;
     }
     const body = `${title}\n${url}\nvia designatorapp.com`;
-    try {
-      await navigator.clipboard.writeText(body);
-    } catch {
-      return;
-    }
+    if (!(await copy(body))) return;
     setToast(true);
     window.setTimeout(() => setToast(false), 2500);
   }
@@ -55,12 +51,13 @@ export function StoryShare({
         onClick={onClick}
         aria-label={`Send "${title}" to a designer friend`}
         title="Send to a designer friend"
-        className={`relative z-[2] -m-2 inline-flex items-center justify-center p-2 text-ink-subtle hover:text-accent focus-visible:text-accent ${className}`}
+        className={`relative z-[2] -m-2 inline-flex items-center gap-1.5 p-2 font-label text-[11px] uppercase tracking-[0.08em] text-ink-subtle hover:text-accent focus-visible:text-accent ${className}`}
       >
-        {/* Pixel paper plane */}
-        <svg width="14" height="14" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
+        {/* Pixel paper plane, pointing right */}
+        <svg width="13" height="13" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden style={{ transform: "scaleX(-1)" }}>
           <path d="M1 7h2v2H1zM3 6h2v4H3zM5 5h2v6H5zM7 4h2v3H7zM7 9h2v3H7zM9 3h2v3H9zM9 10h2v3H9zM11 2h2v3h-2zM11 11h2v3h-2zM13 1h2v14h-2z" fill="currentColor" />
         </svg>
+        Send
       </button>
       {toast && (
         <div
@@ -81,6 +78,29 @@ export function StoryShare({
       )}
     </>
   );
+}
+
+/** Clipboard, with the textarea fallback ShareEditionButton uses. */
+async function copy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
 }
 
 function track() {
