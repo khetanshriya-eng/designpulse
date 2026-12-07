@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from "react";
 
 /**
- * "Send to a designer friend" on a story card (2026-12-07; 12 of 19 surveyed
+ * "Share" on a story card (2026-12-07; 12 of 19 surveyed
  * designers find content through colleagues sharing links).
  *
  * Phones: the native share sheet (WhatsApp, Slack, Messages…). Desktop or
@@ -49,15 +49,15 @@ export function StoryShare({
       <button
         type="button"
         onClick={onClick}
-        aria-label={`Send "${title}" to a designer friend`}
-        title="Send to a designer friend"
-        className={`relative z-[2] -m-2 inline-flex items-center gap-1.5 p-2 font-label text-[11px] uppercase tracking-[0.08em] text-ink-subtle hover:text-accent focus-visible:text-accent ${className}`}
+        aria-label={`Share "${title}"`}
+        title="Share with a designer friend"
+        className={`relative z-[2] inline-flex items-center gap-1.5 px-2 py-1 border-2 border-[color:var(--card-border)] bg-[color:var(--color-card)] text-ink shadow-[2px_2px_0_var(--card-shadow)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_var(--card-shadow)] hover:text-accent focus-visible:text-accent active:translate-x-0 active:translate-y-0 ${className}`}
       >
-        {/* Pixel paper plane, pointing right */}
-        <svg width="13" height="13" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden style={{ transform: "scaleX(-1)" }}>
-          <path d="M1 7h2v2H1zM3 6h2v4H3zM5 5h2v6H5zM7 4h2v3H7zM7 9h2v3H7zM9 3h2v3H9zM9 10h2v3H9zM11 2h2v3h-2zM11 11h2v3h-2zM13 1h2v14h-2z" fill="currentColor" />
+        {/* Pixel share icon: arrow up out of an open box */}
+        <svg width="13" height="13" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
+          <path d="M7 1h2v9H7zM5 3h2v2H5zM9 3h2v2H9zM3 5h2v2H3zM11 5h2v2h-2zM1 8h2v7H1zM13 8h2v7h-2zM1 13h14v2H1z" fill="currentColor" />
         </svg>
-        Send
+        <span className="font-pixel text-[11px] uppercase tracking-[0.06em]">Share</span>
       </button>
       {toast && (
         <div
@@ -73,7 +73,7 @@ export function StoryShare({
           <span style={{ color: "var(--color-lime)" }} aria-hidden>
             ✦{" "}
           </span>
-          Link copied. Send it to a designer friend.
+          Link copied. Share it with a designer friend.
         </div>
       )}
     </>
