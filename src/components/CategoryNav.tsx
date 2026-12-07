@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { SamePageLink } from "./SamePageLink";
 import { usePathname } from "next/navigation";
 import { CATEGORY_META, type SourceCategory } from "@/data/sources";
 
@@ -41,7 +41,10 @@ export function CategoryNav({ categories, storyCount }: Props) {
       className="bg-paper border-b border-rule overflow-x-auto overflow-y-hidden [touch-action:pan-x]"
     >
       <div className="site-container flex items-center justify-between h-10 gap-6">
-        <ul className="flex items-center gap-5 sm:gap-7 text-[13px] whitespace-nowrap">
+        {/* No gaps between tabs: each link carries its own side padding so the
+            whole strip is clickable (clicks between tabs were dead). The
+            negative margin keeps "Today" aligned with the page edge. */}
+        <ul className="flex items-center -ml-2.5 sm:-ml-3.5 text-[13px] whitespace-nowrap">
           <li>
             <NavLink href="/" active={isActive("/")} label="Today" emphasis />
           </li>
@@ -83,25 +86,26 @@ function NavLink({
   // (heavier ink) or a category tab (muted). Active state always promotes
   // to full ink + underline.
   const baseColor = emphasis ? "text-ink" : "text-ink-muted";
-  const activeClasses = active
-    ? "text-ink font-semibold border-b-2 border-accent -mb-px"
-    : `${baseColor} border-b-2 border-transparent hover:text-ink`;
+  const activeClasses = active ? "border-accent" : "border-transparent";
   return (
-    <Link
+    <SamePageLink
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`font-label inline-flex items-center h-10 transition-colors ${activeClasses}`}
+      className={`font-label inline-flex h-10 px-2.5 sm:px-3.5 transition-colors ${active ? "text-ink font-semibold -mb-px" : `${baseColor} hover:text-ink`}`}
     >
-      {label}
-      {active && (
-        <span
-          className="nav-cursor ml-1 -mr-1"
-          style={{ color: "var(--color-accent)" }}
-          aria-hidden
-        >
-          ▮
-        </span>
-      )}
-    </Link>
+      {/* Underline sits on the label, not the padded hit area. */}
+      <span className={`inline-flex items-center h-full border-b-2 ${activeClasses}`}>
+        {label}
+        {active && (
+          <span
+            className="nav-cursor ml-1 -mr-1"
+            style={{ color: "var(--color-accent)" }}
+            aria-hidden
+          >
+            ▮
+          </span>
+        )}
+      </span>
+    </SamePageLink>
   );
 }

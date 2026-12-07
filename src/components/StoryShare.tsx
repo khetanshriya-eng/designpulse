@@ -54,10 +54,7 @@ export function StoryShare({
         title="Share with a designer friend"
         className={`relative z-[2] inline-flex items-center gap-1.5 px-2 py-1 border-2 border-[color:var(--card-border)] bg-[color:var(--color-card)] text-ink shadow-[2px_2px_0_var(--card-shadow)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_var(--card-shadow)] hover:text-accent focus-visible:text-accent active:translate-x-0 active:translate-y-0 ${className}`}
       >
-        {/* Pixel share icon: arrow up out of an open box */}
-        <svg width="13" height="13" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
-          <path d="M7 1h2v9H7zM5 3h2v2H5zM9 3h2v2H9zM3 5h2v2H3zM11 5h2v2h-2zM1 8h2v7H1zM13 8h2v7h-2zM1 13h14v2H1z" fill="currentColor" />
-        </svg>
+        <ShareIcon size={13} />
         <span className="font-pixel text-[11px] uppercase tracking-[0.06em]">Share</span>
       </button>
       {toast &&
@@ -115,4 +112,13 @@ function track() {
   } catch {
     /* analytics off (internal switch) */
   }
+}
+
+/** Pixel share icon (arrow up out of an open box), used by every Share button. */
+export function ShareIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
+      <path d="M7 1h2v9H7zM5 3h2v2H5zM9 3h2v2H9zM3 5h2v2H3zM11 5h2v2h-2zM1 8h2v7H1zM13 8h2v7h-2zM1 13h14v2H1z" fill="currentColor" />
+    </svg>
+  );
 }
