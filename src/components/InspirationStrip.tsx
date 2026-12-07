@@ -31,7 +31,7 @@ export function InspirationStrip({ articles }: { articles: Article[] }) {
       />
       <div className={`boot grid ${colsClass} gap-4 sm:gap-5`}>
         {items.map((a) => (
-          <PixelCard key={a.id} href={a.url} category={a.category}>
+          <PixelCard key={a.id} href={a.url} title={a.title} category={a.category}>
             <ArticleImage article={a} aspect="portrait" size="md" />
             <div className="p-3 flex flex-col gap-1.5 flex-1">
               <SourceBadge sourceId={a.sourceId} />

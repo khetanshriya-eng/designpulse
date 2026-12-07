@@ -5,6 +5,7 @@ import { CategoryDot } from "./CategoryDot";
 import { ArticleImage } from "./ArticleImage";
 import { PixelCard } from "./PixelCard";
 import { PixelMosaic } from "./PixelMosaic";
+import { StoryShare } from "./StoryShare";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 import { hasRealImage } from "@/lib/article-image";
 import { CATEGORY_META } from "@/data/sources";
@@ -83,7 +84,7 @@ function DefaultCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   if (!hasRealImage(article)) return <TextLedCard article={article} readTime={readTime} />;
   return (
-    <PixelCard href={article.url} category={article.category}>
+    <PixelCard href={article.url} title={article.title} category={article.category}>
       <ArticleImage article={article} aspect="video" size="md" />
       <div className="p-4 flex flex-col gap-2 flex-1">
         <div className="flex items-center justify-between gap-3">
@@ -106,6 +107,7 @@ function DefaultCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
+          <StoryShare title={article.title} url={article.url} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
@@ -119,7 +121,7 @@ function DefaultCard({ article }: { article: Article }) {
  */
 function TextLedCard({ article, readTime, compactSummary = false }: { article: Article; readTime: string | null; compactSummary?: boolean }) {
   return (
-    <PixelCard href={article.url} category={article.category}>
+    <PixelCard href={article.url} title={article.title} category={article.category}>
       <TextLedTop article={article} />
       <div className="p-4 pt-4 flex flex-col gap-2.5 flex-1">
         <SourceBadge sourceId={article.sourceId} />
@@ -139,6 +141,7 @@ function TextLedCard({ article, readTime, compactSummary = false }: { article: A
               <span>{readTime}</span>
             </>
           )}
+          <StoryShare title={article.title} url={article.url} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
@@ -149,7 +152,7 @@ function MediumCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   if (!hasRealImage(article)) return <TextLedCard article={article} readTime={readTime} compactSummary />;
   return (
-    <PixelCard href={article.url} category={article.category}>
+    <PixelCard href={article.url} title={article.title} category={article.category}>
       <ArticleImage article={article} aspect="video" size="sm" />
       <div className="p-4 flex flex-col gap-1.5 flex-1">
         <div className="flex items-center justify-between gap-3">
@@ -171,6 +174,7 @@ function MediumCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
+          <StoryShare title={article.title} url={article.url} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
