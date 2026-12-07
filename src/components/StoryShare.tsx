@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * "Share" on a story card (2026-12-07; 12 of 19 surveyed
@@ -59,10 +60,13 @@ export function StoryShare({
         </svg>
         <span className="font-pixel text-[11px] uppercase tracking-[0.06em]">Share</span>
       </button>
-      {toast && (
+      {toast &&
+        // Portal to <body>: cards move on hover (transform), which would
+        // pin a fixed toast to the card instead of the window.
+        createPortal(
         <div
           role="status"
-          className="fixed z-[100] bottom-6 left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-auto sm:top-6 sm:right-6 sm:translate-x-0 w-max max-w-[92vw] px-3.5 py-3 font-mono text-[13px] border-[3px] [animation:slideUp_0.2s_ease]"
+          className="fixed z-[100] bottom-6 left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-auto sm:top-6 sm:right-6 sm:translate-x-0 w-max max-w-[92vw] whitespace-nowrap px-3.5 py-3 font-mono text-[13px] border-[3px] [animation:slideUp_0.2s_ease]"
           style={{
             background: "#1a1340",
             color: "#fffaf0",
@@ -74,8 +78,9 @@ export function StoryShare({
             ✦{" "}
           </span>
           Link copied. Share it with a designer friend.
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
