@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SamePageLink } from "./SamePageLink";
 import type { SourceCategory } from "@/data/sources";
 import { formatEditionDate } from "@/lib/format";
 import {
@@ -47,7 +48,7 @@ export async function Navigation() {
         <div className="site-container">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3 min-w-0">
-              <Link href="/" aria-label="Designator — home" className="group flex items-center">
+              <SamePageLink href="/" aria-label="Designator — home" className="group flex items-center">
                 {/* Pixel wordmark. Swap for an <img src="/designator-logo.png">
                     if you drop your exact asset into /public. */}
                 <span
@@ -59,7 +60,7 @@ export async function Navigation() {
                 >
                   designator
                 </span>
-              </Link>
+              </SamePageLink>
               <Link
                 href={`/edition/${editionDate}`}
                 className="hidden sm:inline-block text-[11px] uppercase tracking-[0.14em] opacity-70 border-l border-white/25 pl-3 ml-1 hover:opacity-100 transition-opacity"
