@@ -428,21 +428,7 @@ html[data-theme="dark"] .surface-card {
 .boot > *:nth-child(6) { animation-delay: 0.28s; }
 .boot > *:nth-child(n + 7) { animation-delay: 0.33s; }
 
-/* Pull-to-refresh bar (PullToRefresh.tsx) — grows from the top with the pull. */
-.ptr-bar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--color-paper-tint);
-  border-bottom: 2px solid var(--card-border);
-}
-/* Pull-to-refresh loader: a dynamic pixel Rorschach. Each mirrored cell-pair
+/* PixelLoader (search, edition picker): a dynamic pixel Rorschach. Each mirrored cell-pair
    fades + scales on its own timing (set inline), so the symmetric inkblot
    shimmers and morphs while refreshing. */
 .ror-cell {

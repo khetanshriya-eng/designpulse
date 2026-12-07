@@ -17,7 +17,8 @@ const MOBILE_MQ = "(max-width: 767px)";
  *   the ✕ button / backdrop tap / Escape / selecting a result — all of which
  *   funnel through onClose, so the effect-return cleanups below run on every
  *   close path (including route navigation).
- * - PullToRefresh stands down while open (data-modalOpen flag) — a scroll at
+ * - (PullToRefresh, which once read the data-modalOpen flag, was removed
+ *   2026-12-07.) A scroll at
  *   the top edge of the results list could still bubble to #app-scroll.
  * - The body is scroll-locked on mobile while open, so iOS can't shift the
  *   page to "reveal" a focused input; the exact scroll position is restored

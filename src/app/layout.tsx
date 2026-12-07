@@ -5,7 +5,6 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { ScrollTop } from "@/components/ScrollTop";
 import { ScrollReset } from "@/components/ScrollReset";
-import { PullToRefresh } from "@/components/PullToRefresh";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { Analytics } from "@/components/Analytics";
 import { OutboundTracker } from "@/components/OutboundTracker";
@@ -150,7 +149,6 @@ export default function RootLayout({
         {/* #app-scroll owns scrolling on touch — reset it on route changes. */}
         <ScrollReset />
         {/* Fixed overlays live outside the scroll container (viewport-fixed). */}
-        <PullToRefresh />
         <ScrollTop />
         <FeedbackWidget />
         {/*
