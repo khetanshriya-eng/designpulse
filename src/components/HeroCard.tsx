@@ -4,6 +4,7 @@ import { CATEGORY_META } from "@/data/sources";
 import { SourceBadge } from "./SourceBadge";
 import { CategoryDot } from "./CategoryDot";
 import { ArticleImage } from "./ArticleImage";
+import { StoryShare } from "./StoryShare";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 
 export function HeroCard({
@@ -16,12 +17,9 @@ export function HeroCard({
 }) {
   const readTime = formatReadTime(article);
   return (
-    <Link
-      href={article.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group surface-card block"
-    >
+    // Overlay link (not one wrapping <a>) so the share button can sit above
+    // it; same pattern as PixelCard.
+    <div className="group surface-card relative block">
       <span
         className="card-stripe"
         style={{ background: CATEGORY_META[article.category].stripeVar }}
@@ -62,14 +60,24 @@ export function HeroCard({
               </p>
             )}
           </div>
-          <div className="flex items-center justify-between pt-6">
+          <div className="flex items-center gap-4 pt-6">
             <SourceBadge sourceId={article.sourceId} size="md" />
-            {readTime && (
-              <span className="text-[12px] text-ink-subtle">{readTime}</span>
-            )}
+            <span className="ml-auto flex items-center gap-4">
+              {readTime && (
+                <span className="text-[12px] text-ink-subtle">{readTime}</span>
+              )}
+              <StoryShare title={article.title} url={article.url} />
+            </span>
           </div>
         </div>
       </div>
-    </Link>
+      <Link
+        href={article.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={article.title}
+        className="absolute inset-0 z-[1] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[color:var(--color-accent)]"
+      />
+    </div>
   );
 }

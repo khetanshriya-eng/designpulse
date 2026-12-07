@@ -6,6 +6,7 @@ import { CategoryDot } from "./CategoryDot";
 import { ArticleImage } from "./ArticleImage";
 import { hasRealImage } from "@/lib/article-image";
 import { PixelCard } from "./PixelCard";
+import { StoryShare } from "./StoryShare";
 import { SectionHeader } from "./SectionHeader";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 
@@ -42,7 +43,7 @@ export function MustReadSection({ articles }: { articles: Article[] }) {
 function PrimaryCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   return (
-    <PixelCard href={article.url} category={article.category} className="h-full">
+    <PixelCard href={article.url} title={article.title} category={article.category} className="h-full">
       <div className="relative flex-1 min-h-[220px]">
         <ArticleImage article={article} fill size="lg" />
       </div>
@@ -67,6 +68,7 @@ function PrimaryCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
+          <StoryShare title={article.title} url={article.url} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
