@@ -12,6 +12,7 @@
  * digest. Needs CLARITY_TOKEN (Vercel env); without it only the subscriber
  * numbers are recorded.
  */
+import { POLL } from "@/lib/poll";
 import "server-only";
 import { createServiceClient } from "@/lib/db/client";
 import { IST_OFFSET_MS, istToday } from "@/lib/ist";
@@ -208,6 +209,14 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
   const readPages = new Map<string, number>();
   for (const v of visitsNow) readPages.set(v.path, (readPages.get(v.path) ?? 0) + 1);
 
+  // Reader poll (migration 0010): all votes so far for the current question.
+  const { data: pollRows } = await svc.from("poll_votes").select("choice").eq("poll", POLL.id).in("host", PROD);
+  const pollCounts = new Map<string, number>();
+  for (const r of pollRows ?? []) {
+    const label = POLL.options.find((o) => o.id === r.choice)?.label ?? r.choice;
+    pollCounts.set(label, (pollCounts.get(label) ?? 0) + 1);
+  }
+
   const all = (rows ?? []) as MetricsDailyRow[];
   const cur = summarize(all.filter((r) => r.day >= weekStart));
   const prev = summarize(all.filter((r) => r.day < weekStart));
@@ -248,6 +257,9 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
     `  Active subscribers: ${subsNow ?? "unknown"}${subsNow != null && subsWeekAgo != null ? delta(subsNow, subsWeekAgo, true) : ""}`,
     `  New this week: ${joined?.length ?? 0}; left: ${left?.length ?? 0}${reasons.size ? ` (${top(reasons, 4)})` : ""}`,
     `  Digest sent: ${digestDays} of 7 days`,
+    "",
+    `READER POLL: "${POLL.question}" (all votes so far)`,
+    `  ${pollCounts.size ? top(pollCounts, POLL.options.length) : "No votes yet."}`,
     "",
     attention.length ? "NEEDS A LOOK" : "Nothing needs attention.",
     ...attention.map((a) => `  - ${a}`),

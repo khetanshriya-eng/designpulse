@@ -124,6 +124,15 @@ export type OutboundClickRow = {
   host: string | null;
 };
 
+/** One homepage poll vote (migration 0010). */
+export type PollVoteRow = {
+  id: number;
+  voted_at: string;
+  poll: string;
+  choice: string;
+  host: string | null;
+};
+
 export type ReaderVisitRow = {
   id: number;
   seen_at: string;
@@ -181,6 +190,12 @@ export type Database = {
         Row: ReaderVisitRow;
         Insert: Omit<ReaderVisitRow, "id" | "seen_at"> & { seen_at?: string };
         Update: Partial<ReaderVisitRow>;
+        Relationships: [];
+      };
+      poll_votes: {
+        Row: PollVoteRow;
+        Insert: Omit<PollVoteRow, "id" | "voted_at"> & { voted_at?: string };
+        Update: Partial<PollVoteRow>;
         Relationships: [];
       };
       weekly_report_log: {
