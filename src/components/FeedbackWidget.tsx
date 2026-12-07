@@ -161,15 +161,18 @@ export function FeedbackWidget() {
                       type="button"
                       role="radio"
                       onClick={() => setRating(n)}
-                      aria-label={["", "Rough", "Meh", "Good", "Great"][n]}
+                      aria-label={LABELS[n]}
                       aria-checked={rating === n}
-                      className={`flex-1 grid place-items-center py-2 rounded-md border-2 transition-colors ${
+                      className={`flex-1 flex flex-col items-center gap-1.5 pt-2.5 pb-2 rounded-md border-2 transition-colors ${
                         rating === n
                           ? "border-[color:var(--color-accent)] bg-[color:var(--color-accent-soft)]"
                           : "border-rule hover:border-ink-subtle"
                       }`}
                     >
-                      <PixelFace mood={n} />
+                      <PixelFace mood={n} size={32} />
+                      <span aria-hidden className="font-label text-[11px] uppercase tracking-[0.06em] text-ink-muted">
+                        {LABELS[n]}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -267,28 +270,50 @@ function ThankYou() {
   );
 }
 
-/* Blocky yellow pixel emoji; mood 1–4 sets the mouth (rough → great). */
+/* Rating labels, shown under each face (owner feedback 7 Dec: the faces
+   alone weren't identifiable). Index = rating sent to /api/feedback. */
+const LABELS = ["", "Not great", "Okay", "Good", "Love it"];
+
+/* Blocky yellow pixel emoji on a 12×12 grid; mood 1–4 = not great → love it.
+   Each mood differs in mouth AND eyes so they read at a glance. */
 const HEAD = [
-  "..ooooo..",
-  ".oyyyyyo.",
-  "oyyyyyyyo",
-  "oyyyyyyyo",
-  "oyyyyyyyo",
-  "oyyyyyyyo",
-  "oyyyyyyyo",
-  ".oyyyyyo.",
-  "..ooooo..",
+  "...oooooo...",
+  ".ooyyyyyyoo.",
+  ".oyyyyyyyyo.",
+  "oyyyyyyyyyyo",
+  "oyyyyyyyyyyo",
+  "oyyyyyyyyyyo",
+  "oyyyyyyyyyyo",
+  "oyyyyyyyyyyo",
+  "oyyyyyyyyyyo",
+  ".oyyyyyyyyo.",
+  ".ooyyyyyyoo.",
+  "...oooooo...",
 ];
-const MOUTHS: Record<number, [number, number][]> = {
-  1: [[2, 7], [3, 6], [5, 6], [6, 7]], // frown
-  2: [[3, 6], [4, 6], [5, 6]], // flat
-  3: [[2, 6], [3, 7], [5, 7], [6, 6]], // smile
-  4: [[2, 6], [3, 7], [4, 7], [5, 7], [6, 6], [3, 5], [5, 5]], // grin
+type Px = [number, number];
+const DOT_EYES: Px[] = [[4, 4], [4, 5], [7, 4], [7, 5]];
+const FACES: Record<number, { eyes: Px[]; mouth: Px[] }> = {
+  // sad brows + frown
+  1: {
+    eyes: [...DOT_EYES, [3, 3], [8, 3]],
+    mouth: [[3, 9], [4, 8], [5, 8], [6, 8], [7, 8], [8, 9]],
+  },
+  // flat line
+  2: { eyes: DOT_EYES, mouth: [[4, 8], [5, 8], [6, 8], [7, 8]] },
+  // smile
+  3: { eyes: DOT_EYES, mouth: [[3, 7], [4, 8], [5, 8], [6, 8], [7, 8], [8, 7]] },
+  // ^^ eyes + open grin
+  4: {
+    eyes: [[3, 5], [4, 4], [5, 5], [6, 5], [7, 4], [8, 5]],
+    mouth: [[3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [4, 8], [5, 8], [6, 8], [7, 8]],
+  },
 };
+const INK = "#2d2b52";
 
 function PixelFace({ mood, size = 26 }: { mood: number; size?: number }) {
+  const face = FACES[mood] ?? FACES[3];
   return (
-    <svg width={size} height={size} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden>
       {HEAD.flatMap((row, y) =>
         row.split("").map((c, x) =>
           c === "." ? null : (
@@ -298,17 +323,13 @@ function PixelFace({ mood, size = 26 }: { mood: number; size?: number }) {
               y={y}
               width="1.02"
               height="1.02"
-              fill={c === "o" ? "#2d2b52" : "#ffd23f"}
+              fill={c === "o" ? INK : "#ffd23f"}
             />
           )
         )
       )}
-      {/* eyes */}
-      <rect x="2.6" y="3" width="1.1" height="1.4" fill="#2d2b52" />
-      <rect x="5.3" y="3" width="1.1" height="1.4" fill="#2d2b52" />
-      {/* mouth */}
-      {MOUTHS[mood]?.map(([x, y], i) => (
-        <rect key={`m-${i}`} x={x} y={y} width="1.02" height="1.02" fill="#2d2b52" />
+      {[...face.eyes, ...face.mouth].map(([x, y], i) => (
+        <rect key={`f-${i}`} x={x} y={y} width="1.02" height="1.02" fill={INK} />
       ))}
     </svg>
   );
