@@ -1,5 +1,7 @@
 "use client";
 
+import { ShareIcon } from "./StoryShare";
+
 import { useState } from "react";
 
 /**
@@ -41,10 +43,7 @@ export function ShareEditionButton({ editionUrl }: { editionUrl: string }) {
         aria-label="Copy this edition's link"
         className="shrink-0 self-start inline-flex items-center gap-2 p-2 sm:px-3 sm:py-2 border-[3px] border-[color:var(--card-border)] bg-[color:var(--color-card)] text-ink shadow-[3px_3px_0_var(--card-shadow)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--card-shadow)] active:translate-x-0 active:translate-y-0"
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" aria-hidden>
-          <rect x="5" y="5" width="9" height="9" stroke="currentColor" strokeWidth="2" />
-          <path d="M3 11V3H11" stroke="currentColor" strokeWidth="2" />
-        </svg>
+        <ShareIcon />
         <span className="font-pixel text-[12px] uppercase tracking-[0.06em] hidden sm:inline">
           Share
         </span>
