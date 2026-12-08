@@ -299,6 +299,17 @@ body {
     /* Jersey 10 glyphs nearly fill the em; a too-tight line-height makes a
        clamped line poke past the clip box. 1.2 gives clean truncation. */
     line-height: 1.2;
+    /* Even line lengths, no one-word last line. */
+    text-wrap: balance;
+  }
+  /* Body copy: avoid a lone word on the last line (e.g. the signup
+     success message left "TO CONFIRM." hanging, Dec 2026). */
+  p, li, figcaption, blockquote {
+    text-wrap: pretty;
+  }
+  /* Short centred status/success lines read best split evenly. */
+  [role="status"] p, [role="alert"] {
+    text-wrap: balance;
   }
 }
 
