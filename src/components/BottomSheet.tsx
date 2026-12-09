@@ -100,31 +100,22 @@ export function BottomSheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  // Mobile scroll lock + PTR stand-down. CRITICAL: on touch devices the page
-  // scrolls inside #app-scroll, NOT the document — locking document.body (the
-  // earlier approach) was a no-op and the background kept scrolling behind
-  // the sheet. Lock the real scroller: overflow hidden stops touch scrolling
-  // dead, and the captured scrollTop is restored on close in case the
-  // overflow flip reset it. Cleanup runs on every close path (✕, backdrop,
-  // Escape, result tap, route navigation).
+  // Mobile scroll lock: the document scrolls on touch (since 9 Dec), so lock
+  // <html>. iOS 16+ honours overflow:hidden on the root for touch scrolling.
+  // Scroll position is restored on close in case the flip moved it. Cleanup
+  // runs on every close path (✕, backdrop, Escape, result tap, navigation).
   useEffect(() => {
     if (!open) return;
     if (!window.matchMedia(MOBILE_MQ).matches) return;
-    document.documentElement.dataset.modalOpen = "true";
-    const sc = document.getElementById("app-scroll");
-    const prevOverflowY = sc?.style.overflowY ?? "";
-    const prevScrollTop = sc?.scrollTop ?? 0;
-    if (sc) sc.style.overflowY = "hidden";
-    // The document itself can't scroll on touch (body overflow hidden), but
-    // iOS sometimes nudges window scroll to reveal a focused input — pin it.
-    const prevWinY = window.scrollY;
+    const root = document.documentElement;
+    root.dataset.modalOpen = "true";
+    const prevOverflow = root.style.overflow;
+    const prevY = window.scrollY;
+    root.style.overflow = "hidden";
     return () => {
-      delete document.documentElement.dataset.modalOpen;
-      if (sc) {
-        sc.style.overflowY = prevOverflowY;
-        sc.scrollTop = prevScrollTop;
-      }
-      window.scrollTo(0, prevWinY);
+      delete root.dataset.modalOpen;
+      root.style.overflow = prevOverflow;
+      window.scrollTo(0, prevY);
     };
   }, [open]);
 
