@@ -10,25 +10,15 @@ export function ScrollTop() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    // On touch devices the scroller is #app-scroll, not the document.
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const sc = coarse ? document.getElementById("app-scroll") : null;
-    const src: HTMLElement | Window = sc ?? window;
-    const top = () => (sc ? sc.scrollTop : window.scrollY);
-    const onScroll = () => setShow(top() > window.innerHeight);
+    const onScroll = () => setShow(window.scrollY > window.innerHeight);
     onScroll();
-    src.addEventListener("scroll", onScroll as EventListener, { passive: true });
-    return () => src.removeEventListener("scroll", onScroll as EventListener);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   if (!show) return null;
 
-  const scrollToTop = () => {
-    const sc = window.matchMedia("(pointer: coarse)").matches
-      ? document.getElementById("app-scroll")
-      : null;
-    (sc ?? window).scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
     <button

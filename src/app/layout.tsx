@@ -72,8 +72,7 @@ export const metadata: Metadata = {
 };
 
 // viewport-fit:cover enables env(safe-area-inset-*) so the sticky nav can clear
-// the iOS status bar / Dynamic Island (the #app-scroll container lets content
-// ride to the very top edge on iOS).
+// the iOS status bar / Dynamic Island.
 //
 // themeColor tints mobile browser chrome. We ship the light-theme nav purple as
 // the static default; the pre-paint script below swaps it to the navy night
@@ -146,17 +145,15 @@ export default function RootLayout({
       <body className="text-ink">
         {/* Keeps the iOS status-bar/notch region in the nav color (see globals). */}
         <div className="status-bar-fill" aria-hidden />
-        {/* #app-scroll owns scrolling on touch — reset it on route changes. */}
+        {/* Resets scroll on route changes. */}
         <ScrollReset />
         {/* Fixed overlays live outside the scroll container (viewport-fixed). */}
         <ScrollTop />
         <FeedbackWidget />
         {/*
-          On touch devices the page scrolls inside this container, not the
-          document — that's what lets our pull-to-refresh own the gesture
-          instead of the browser's native one (see globals.css `.app-scroll`).
-          On desktop it's an inert passthrough and the document scrolls
-          normally (keyboard scroll preserved).
+          Plain page wrapper. Until 9 Dec it was the touch scroll container
+          (for a custom pull-to-refresh); the document now scrolls natively
+          everywhere. The id stays for the few scripts that look it up.
         */}
         <div id="app-scroll" className="app-scroll min-h-screen flex flex-col">
           {/* Keyboard users can jump past the header and category nav. */}

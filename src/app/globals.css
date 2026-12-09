@@ -193,8 +193,7 @@ html[data-theme="dark"] {
 
 /*
  * Background lives on <html> so it always fills the viewport — including on
- * touch devices where <body> is overflow:hidden and the real scrolling happens
- * inside #app-scroll (see the pointer:coarse block below).
+ * Safari's chrome regions (status bar, toolbar, overscroll).
  */
 html {
   /* The root background paints Safari's chrome regions: behind the status bar
@@ -262,26 +261,18 @@ body {
 }
 
 /*
- * Touch devices only: move scrolling off the document into #app-scroll, so the
- * browser's native pull-to-refresh never fires (it's a document-level gesture)
- * and our dino PTR owns it. Desktop (fine pointer) is untouched — the document
- * scrolls normally, preserving keyboard scroll.
+ * Touch devices scroll the document natively (9 Dec 2026). Scrolling used to
+ * live inside #app-scroll with body overflow:hidden, only so a custom
+ * pull-to-refresh could own the gesture. That loader was removed on 6 Dec,
+ * and the container caused an iOS Safari bug: focusing the signup input
+ * scrolled the (locked) window up behind the status bar and it stayed there,
+ * even after reload. Native scrolling lets Safari manage the status bar,
+ * toolbar and keyboard itself. overscroll-behavior keeps Safari's own
+ * pull-to-refresh spinner off, as before.
  */
 @media (pointer: coarse) {
-  body {
-    /* dvh, not 100%: 100% is the SMALL viewport, which left an uncovered
-       strip above the home indicator when Safari's toolbar collapsed — the
-       root background (formerly purple) showed through it permanently. */
-    height: 100dvh;
-    overflow: hidden;
-  }
-  .app-scroll {
-    height: 100vh;
-    height: 100dvh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior-y: contain;
-    -webkit-overflow-scrolling: touch;
+  html {
+    overscroll-behavior-y: none;
   }
 }
 
