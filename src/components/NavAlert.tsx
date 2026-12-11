@@ -43,6 +43,8 @@ export function NavAlert() {
   const { state, turnOn, turnOff } = usePush();
   const [mode, setMode] = useState<Mode>("closed");
   const wrap = useRef<HTMLDivElement>(null);
+  // Opening the popover by hand counts as seeing the tip: no coachmark after.
+  const seen = useRef(false);
 
   // Coachmark timer: count visible time in this tab, open the tip once at 30 s.
   useEffect(() => {
@@ -52,6 +54,7 @@ export function NavAlert() {
     const ss = store("session");
     let active = Number(ss?.getItem(ACTIVE_KEY) ?? 0);
     const id = window.setInterval(() => {
+      if (seen.current) return window.clearInterval(id);
       if (document.visibilityState !== "visible") return;
       active += 1000;
       ss?.setItem(ACTIVE_KEY, String(active));
@@ -110,7 +113,13 @@ export function NavAlert() {
     <div ref={wrap} className="relative">
       <button
         type="button"
-        onClick={() => setMode(open ? "closed" : "click")}
+        onClick={() => {
+          if (!open && !seen.current) {
+            seen.current = true;
+            store("local")?.setItem(TIP_KEY, String(Date.now() + SNOOZE_MS));
+          }
+          setMode(open ? "closed" : "click");
+        }}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={on ? "9 am alert is on" : "Get a 9 am alert"}
