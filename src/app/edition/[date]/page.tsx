@@ -3,6 +3,7 @@
  * every section draws ONLY from articles published on that calendar day, so
  * an old edition is a stable snapshot — it never bleeds today's stories.
  */
+import { AlertPrompt } from "@/components/AlertPrompt";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -309,6 +310,7 @@ export default async function EditionPage({
           <MustReadSection articles={mustReads} />
         </section>
       )}
+      <AlertPrompt />
 
       {edition.editorsPick && (
         <section className="site-container pb-16">

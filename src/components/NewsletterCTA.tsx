@@ -2,7 +2,8 @@
 
 import { useSubscribe } from "./useSubscribe";
 import { SOURCES } from "@/data/sources";
-import { NotifyToggle } from "./NotifyToggle";
+import { useState } from "react";
+import { DeliveryChoice } from "./DeliveryChoice";
 
 /**
  * Homepage email-capture CTA. Posts to /api/subscribe (Supabase list + Resend welcome).
@@ -23,6 +24,7 @@ const HOT = "#ff4fd8";
 export function NewsletterCTA() {
   const { email, setEmail, website, setWebsite, status, message, submit } =
     useSubscribe();
+  const [mode, setMode] = useState<"email" | "push">("email");
 
   return (
     <section id="subscribe" className="site-container pb-16 scroll-mt-24">
@@ -52,7 +54,6 @@ export function NewsletterCTA() {
               If Designator landed there, drag it to Primary so you never miss
               an edition.
             </p>
-            <NotifyToggle className="mt-5" />
           </div>
         ) : (
           <div className="grid md:grid-cols-[minmax(0,1fr)_260px] items-stretch">
@@ -71,14 +72,16 @@ export function NewsletterCTA() {
                 className="mt-1.5 text-[14px] leading-normal text-ink-muted"
                 style={{ textWrap: "pretty" }}
               >
-                Picked from {SOURCES.length} design, UX and product sources, in your inbox by
-                6 am IST.
+                Picked from {SOURCES.length} design, UX and product sources, ready by 6 am
+                IST.
               </p>
 
+              <div className="mt-5 max-w-[560px]">
+              <DeliveryChoice mode={mode} onMode={setMode}>
               <form
                 noValidate
                 onSubmit={submit}
-                className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-stretch max-w-[560px]"
+                className="flex flex-col sm:flex-row gap-3 sm:items-stretch max-w-[560px]"
               >
                 {/* Honeypot — hidden from humans, untabbable. */}
                 <input
@@ -121,7 +124,8 @@ export function NewsletterCTA() {
                   Free · One email a day · Unsubscribe in one click
                 </p>
               )}
-              <NotifyToggle className="mt-4" />
+              </DeliveryChoice>
+              </div>
             </div>
 
             {/* Flat color-block panel with the envelope mark — desktop only. */}

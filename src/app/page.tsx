@@ -1,3 +1,4 @@
+import { AlertPrompt } from "@/components/AlertPrompt";
 import { ReaderPoll } from "@/components/ReaderPoll";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/ArticleCard";
@@ -182,6 +183,7 @@ export default async function Home() {
           <MustReadSection articles={edition.mustReads} />
         </section>
       )}
+      <AlertPrompt />
 
       {/* Editor's pick */}
       {edition.editorsPick && (
