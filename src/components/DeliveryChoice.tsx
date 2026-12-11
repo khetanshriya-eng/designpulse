@@ -70,8 +70,8 @@ export function DeliveryChoice({
           </p>
         ) : (
           <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-stretch">
-            <p className="flex h-12 w-full sm:flex-1 items-center px-3.5 text-left text-[14px] leading-snug text-ink-muted border-[3px] border-dashed border-[color:var(--card-border)]">
-              Today&apos;s top story as a notification. No email needed.
+            <p className="flex h-12 w-full sm:flex-1 items-center px-3.5 text-left text-[14px] leading-none whitespace-nowrap overflow-hidden text-ink-muted border-[3px] border-dashed border-[color:var(--card-border)]">
+              One 6 am notification. No email.
             </p>
             <button
               type="button"
