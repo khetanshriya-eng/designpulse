@@ -38,7 +38,7 @@ export function SiteIntro() {
         </h1>
 
         {status === "success" ? (
-          <div role="status" className="max-w-[560px]">
+          <div role="status" className="max-w-[680px]">
             {/* Sentence case at the form's width so it fits on one line on
                 desktop (uppercase + tracking pushed it to two). */}
             <p className="font-label text-[14px] font-bold leading-snug text-accent">

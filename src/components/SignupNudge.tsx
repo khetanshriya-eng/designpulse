@@ -9,7 +9,7 @@ import { usePush, BellIcon } from "./usePush";
  * works and isn't on yet; confirms once turned on.
  */
 export function SignupNudge({ align = "center" }: { align?: "center" | "start" }) {
-  // One line from sm up (the box sizes to its content, not the column).
+  // One line from md up (~620px wide) (the box sizes to its content, not the column).
   const { state, turnOn } = usePush();
   if (state === "hidden" || state === "blocked") return null;
 
@@ -23,14 +23,14 @@ export function SignupNudge({ align = "center" }: { align?: "center" | "start" }
 
   return (
     <div
-      className={`mt-3.5 inline-flex w-fit max-w-full flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-3 pl-4 pr-3 border-2 border-dashed border-[color:var(--card-border)] bg-[color:var(--color-card)] text-left`}
+      className={`mt-3.5 inline-flex w-fit max-w-full flex-col md:flex-row md:items-center gap-3 md:gap-4 py-3 pl-4 pr-3 border-2 border-dashed border-[color:var(--card-border)] bg-[color:var(--color-card)] text-left`}
     >
-      <p className="text-[13px] leading-snug text-ink sm:whitespace-nowrap">Want a nudge at your desk too? The top story, at 9 am.</p>
+      <p className="text-[13px] leading-snug text-ink md:whitespace-nowrap">Want a nudge at your desk too? The top story, at 9 am.</p>
       <button
         type="button"
         onClick={() => void turnOn()}
         disabled={state === "busy"}
-        className="self-start sm:self-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-2 border-2 border-[color:var(--card-border)] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_var(--card-shadow)] transition-transform hover:-translate-y-px disabled:opacity-60"
+        className="self-start md:self-auto shrink-0 inline-flex items-center gap-1.5 px-3 py-2 border-2 border-[color:var(--card-border)] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_var(--card-shadow)] transition-transform hover:-translate-y-px disabled:opacity-60"
       >
         <BellIcon />
         <span className="font-pixel text-[11px] uppercase tracking-[0.06em]">{state === "busy" ? "…" : "Ping me at 9 am"}</span>
