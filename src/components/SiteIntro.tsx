@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useSubscribe } from "./useSubscribe";
+import { SignupNudge } from "./SignupNudge";
 
 /**
  * The first screen: one line, one box (option A, owner's pick 2026-12-05).
@@ -37,7 +38,7 @@ export function SiteIntro() {
         </h1>
 
         {status === "success" ? (
-          <div role="status" className="max-w-[560px]">
+          <div role="status" className="max-w-[680px]">
             {/* Sentence case at the form's width so it fits on one line on
                 desktop (uppercase + tracking pushed it to two). */}
             <p className="font-label text-[14px] font-bold leading-snug text-accent">
@@ -46,6 +47,7 @@ export function SiteIntro() {
             <p className="mt-1.5 text-[13px] leading-normal text-ink-muted">
               Not there in a few minutes? Check Spam or Promotions.
             </p>
+            <SignupNudge />
           </div>
         ) : (
           <div className="w-full max-w-[560px]">

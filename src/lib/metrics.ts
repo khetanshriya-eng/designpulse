@@ -211,6 +211,11 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
 
   // Reader poll (migration 0010): all votes so far for the current question.
   const { data: pollRows } = await svc.from("poll_votes").select("choice").eq("poll", POLL.id).in("host", PROD);
+  // Morning notification (migration 0011): browsers with it on.
+  const { count: pushCount } = await svc
+    .from("push_subscriptions")
+    .select("id", { count: "exact", head: true })
+    .in("host", PROD);
   const pollCounts = new Map<string, number>();
   for (const r of pollRows ?? []) {
     const label = POLL.options.find((o) => o.id === r.choice)?.label ?? r.choice;
@@ -257,6 +262,8 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
     `  Active subscribers: ${subsNow ?? "unknown"}${subsNow != null && subsWeekAgo != null ? delta(subsNow, subsWeekAgo, true) : ""}`,
     `  New this week: ${joined?.length ?? 0}; left: ${left?.length ?? 0}${reasons.size ? ` (${top(reasons, 4)})` : ""}`,
     `  Digest sent: ${digestDays} of 7 days`,
+    "",
+    `MORNING NOTIFICATION: ${pushCount ?? "unknown"} browsers turned on`,
     "",
     `READER POLL: "${POLL.question}" (all votes so far)`,
     `  ${pollCounts.size ? top(pollCounts, POLL.options.length) : "No votes yet."}`,

@@ -133,6 +133,18 @@ export type PollVoteRow = {
   host: string | null;
 };
 
+/** One browser with the morning notification on (migration 0011). */
+export type PushSubscriptionRow = {
+  id: number;
+  created_at: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  host: string | null;
+  last_sent_on: string | null;
+  fail_count: number;
+};
+
 export type ReaderVisitRow = {
   id: number;
   seen_at: string;
@@ -196,6 +208,13 @@ export type Database = {
         Row: PollVoteRow;
         Insert: Omit<PollVoteRow, "id" | "voted_at"> & { voted_at?: string };
         Update: Partial<PollVoteRow>;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: Pick<PushSubscriptionRow, "endpoint" | "p256dh" | "auth"> &
+          Partial<Omit<PushSubscriptionRow, "id" | "endpoint" | "p256dh" | "auth">>;
+        Update: Partial<PushSubscriptionRow>;
         Relationships: [];
       };
       weekly_report_log: {

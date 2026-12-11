@@ -2,6 +2,7 @@
 
 import { useSubscribe } from "./useSubscribe";
 import { SOURCES } from "@/data/sources";
+import { SignupNudge } from "./SignupNudge";
 
 /**
  * Homepage email-capture CTA. Posts to /api/subscribe (Supabase list + Resend welcome).
@@ -51,6 +52,7 @@ export function NewsletterCTA() {
               If Designator landed there, drag it to Primary so you never miss
               an edition.
             </p>
+            <SignupNudge align="start" />
           </div>
         ) : (
           <div className="grid md:grid-cols-[minmax(0,1fr)_260px] items-stretch">

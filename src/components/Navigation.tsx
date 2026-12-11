@@ -9,6 +9,7 @@ import {
 import { SearchTrigger } from "./SearchTrigger";
 import { CategoryNav } from "./CategoryNav";
 import { ThemeToggle } from "./ThemeToggle";
+import { NavAlert } from "./NavAlert";
 
 const NAV_CATEGORIES: SourceCategory[] = [
   "design-tools",
@@ -70,6 +71,7 @@ export async function Navigation() {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-3">
+              <NavAlert />
               <Link
                 href="/archive"
                 className="hidden sm:inline-block font-label text-[14px] opacity-80 hover:opacity-100 transition-opacity"
