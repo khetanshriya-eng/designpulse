@@ -9,6 +9,7 @@ import { usePush, BellIcon } from "./usePush";
  * works and isn't on yet; confirms once turned on.
  */
 export function SignupNudge({ align = "center" }: { align?: "center" | "start" }) {
+  // One line from sm up (the box sizes to its content, not the column).
   const { state, turnOn } = usePush();
   if (state === "hidden" || state === "blocked") return null;
 
@@ -22,9 +23,9 @@ export function SignupNudge({ align = "center" }: { align?: "center" | "start" }
 
   return (
     <div
-      className={`mt-3.5 inline-flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-3 pl-4 pr-3 border-2 border-dashed border-[color:var(--card-border)] bg-[color:var(--color-card)] text-left`}
+      className={`mt-3.5 inline-flex w-fit max-w-full flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 py-3 pl-4 pr-3 border-2 border-dashed border-[color:var(--card-border)] bg-[color:var(--color-card)] text-left`}
     >
-      <p className="text-[13px] leading-snug text-ink">Want a nudge at your desk too? The top story, at 9 am.</p>
+      <p className="text-[13px] leading-snug text-ink sm:whitespace-nowrap">Want a nudge at your desk too? The top story, at 9 am.</p>
       <button
         type="button"
         onClick={() => void turnOn()}
