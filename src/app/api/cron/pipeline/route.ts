@@ -26,7 +26,6 @@ import { runFetch } from "@/lib/pipeline/fetch";
 import { runSummarize } from "@/lib/pipeline/summarize";
 import { runCurate } from "@/lib/pipeline/curate";
 import { runThumbs } from "@/lib/thumbs";
-import { runMorningPush } from "@/lib/push";
 import { runSendDigest } from "@/lib/newsletter";
 import { logger } from "@/lib/logger";
 import { sendAdminAlert } from "@/lib/notify";
@@ -178,26 +177,6 @@ async function handle(req: NextRequest) {
     out.curate = { error };
     log.error("curate step failed", { error });
     failures.push({ step: "curate", error });
-  }
-
-  // Morning notification (migration 0011): today's top story to every browser
-  // that turned it on. Runs after curate because it needs today's edition.
-  // Capped at 6 s; stamped per browser, so a missed or partial send is simply
-  // finished by a manual /api/cron/push. Never alerts: it's a nice-to-have.
-  if (new URL(req.url).searchParams.get("digest") && !(out.curate as { error?: string })?.error) {
-    const pushBudget = Math.min(6_000, 50_000 - (Date.now() - t0));
-    if (pushBudget > 1_500) {
-      try {
-        const pushed = await withStepDeadline(
-          runMorningPush({ log: logger("cron.pipeline.push"), budgetMs: pushBudget - 1_000 }),
-          pushBudget
-        );
-        out.push = pushed.timedOut ? { timedOut: true } : pushed.result;
-      } catch (err) {
-        out.push = { error: (err as Error).message };
-        log.warn("push step failed", { error: (err as Error).message });
-      }
-    }
   }
 
   // Small thumbnails for the stories curate just featured (src/lib/thumbs.ts),

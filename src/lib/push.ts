@@ -1,10 +1,13 @@
 /**
  * Morning browser notification ("morning alert", migration 0011).
  *
- * Readers turn it on with NotifyToggle; the browser hands us a push endpoint
- * plus two keys, stored in push_subscriptions. The morning pipeline calls
- * runMorningPush() right after the email digest: one notification per browser
- * with today's top story, opening today's edition.
+ * Readers turn it on from the "9 am alert" in the header (NavAlert) or the
+ * nudge after an email signup (SignupNudge); the browser hands us a push
+ * endpoint plus two keys, stored in push_subscriptions. At 09:00 IST a
+ * Supabase pg_cron job (migration 0012) calls /api/cron/push, which runs
+ * runMorningPush(): one notification per browser with today's top story,
+ * opening today's edition. 9 am, not 6 am with the email: readers get it at
+ * their desks (Vercel Hobby's two crons are both taken by the pipeline).
  *
  * Web push is free and needs no third party beyond the browser's own push
  * service. Keys (VAPID) live in env:
@@ -132,7 +135,7 @@ export async function runMorningPush(
     const results = await Promise.allSettled(
       batch.map((s) =>
         webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, {
-          TTL: 12 * 3600, // a laptop opened by 6 pm still gets the morning's story
+          TTL: 10 * 3600, // a laptop opened by 7 pm still gets the morning's story
           urgency: "normal",
           topic: "morning", // a newer morning push replaces an undelivered older one
           timeout: 5000,

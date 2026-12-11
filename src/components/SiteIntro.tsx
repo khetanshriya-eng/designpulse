@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useSubscribe } from "./useSubscribe";
-import { DeliveryChoice } from "./DeliveryChoice";
+import { SignupNudge } from "./SignupNudge";
 
 /**
  * The first screen: one line, one box (option A, owner's pick 2026-12-05).
@@ -22,7 +22,6 @@ export function SiteIntro() {
   const { email, setEmail, website, setWebsite, status, message, submit } =
     useSubscribe();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<"email" | "push">("email");
 
   return (
     <section className="site-intro site-container">
@@ -48,10 +47,10 @@ export function SiteIntro() {
             <p className="mt-1.5 text-[13px] leading-normal text-ink-muted">
               Not there in a few minutes? Check Spam or Promotions.
             </p>
+            <SignupNudge />
           </div>
         ) : (
           <div className="w-full max-w-[560px]">
-            <DeliveryChoice mode={mode} onMode={setMode} align="center">
             <form
               onSubmit={(e) => {
                 if (!email.trim()) inputRef.current?.focus();
@@ -99,7 +98,6 @@ export function SiteIntro() {
                 {message}
               </p>
             )}
-            </DeliveryChoice>
           </div>
         )}
       </div>

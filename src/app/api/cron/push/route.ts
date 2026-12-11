@@ -1,8 +1,9 @@
 /**
- * GET /api/cron/push — send the morning notification by hand.
+ * GET /api/cron/push — send the 9 am notification.
  *
- * Production: needs `Authorization: Bearer $CRON_SECRET`; sends to production
- * subscribers who haven't had today's yet (the pipeline normally does this).
+ * Production: called at 09:00 IST by a Supabase pg_cron job (migration 0012)
+ * with `Authorization: Bearer $CRON_SECRET`; sends to production subscribers
+ * who haven't had today's yet, so a repeat call sends nothing twice.
  * Preview: open (previews sit behind Vercel login) but test-only: it sends to
  * browsers that subscribed on THAT preview host, never to real readers.
  */
