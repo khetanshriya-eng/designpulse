@@ -3,7 +3,8 @@
  * (see src/lib/thumbs.ts). Called by the pipeline after curate and by the
  * GitHub summarize booster. Resumable.
  *
- * Query: ?limit=30&concurrency=4&days=3 (days up to 30 for a backfill).
+ * Query: ?limit=30&concurrency=4&days=3 (days up to 30 for a backfill);
+ * &upgrade=1 re-makes pre-v2 thumbnails (adds the 960 step) from the stored copy.
  * Production needs `Authorization: Bearer $CRON_SECRET`. On Vercel preview
  * deployments it's open (previews sit behind Vercel login), like /api/metrics,
  * so a backfill can be run from a preview. Previews share the database.
@@ -31,6 +32,7 @@ async function handle(req: NextRequest) {
       limit: clamp(q.get("limit"), 30, 60),
       concurrency: clamp(q.get("concurrency"), 4, 6),
       days: clamp(q.get("days"), 3, 30),
+      upgrade: q.get("upgrade") === "1",
       budgetMs: 45000,
       log,
     });

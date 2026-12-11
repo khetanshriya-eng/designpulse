@@ -48,13 +48,26 @@ type Props = {
  */
 const PROXY_WIDTHS = [400, 800, 1200, 1600];
 
-// Rough rendered width per card size, for the browser to pick a srcset entry
-// (it multiplies by the screen's pixel density itself).
+// Rendered width per card size, measured on production (11 Dec) at 390, 768,
+// 1024 and 1440px, for the browser to pick a srcset entry (it multiplies by
+// the screen's pixel density itself). Two rules keep phones from pulling the
+// 1280px file for a 350px card:
+//  - widths match what's actually drawn (the old values said 1000px / 100vw);
+//  - on 3x screens we ask for ~2x (the 0.67 factor). Above 2x the extra
+//    detail isn't visible on a photo, but it nearly doubles the bytes.
+const PHONE = "calc(100vw - 38px)";
+const PHONE_CAPPED = "calc((100vw - 38px) * 0.67)";
+const HI_DPR = "(max-width: 639px) and (min-resolution: 2.5dppx)";
 const SIZES: Record<Size, string> = {
-  sm: "(min-width: 640px) 320px, 50vw",
-  md: "(min-width: 1024px) 440px, 100vw",
-  lg: "(min-width: 1024px) 1000px, 100vw",
+  sm: `(min-width: 640px) 280px, ${HI_DPR} ${PHONE_CAPPED}, ${PHONE}`,
+  md: `(min-width: 1280px) 390px, (min-width: 1024px) 300px, (min-width: 640px) 50vw, ${HI_DPR} ${PHONE_CAPPED}, ${PHONE}`,
+  lg: `(min-width: 1024px) 50vw, (min-width: 640px) calc(100vw - 54px), ${HI_DPR} ${PHONE_CAPPED}, ${PHONE}`,
 };
+
+/** Stored thumbnail widths: v2 copies (folder ends in /v2) add a 960 step. */
+function storedWidths(base: string): number[] {
+  return base.endsWith("/v2") ? [640, 960, 1280] : [640, 1280];
+}
 
 function proxied(src: string, width: number): string {
   return `https://wsrv.nl/?url=${encodeURIComponent(src)}&w=${width}&we&output=webp&q=75`;
@@ -113,13 +126,13 @@ export function ArticleImage({
     const base = article.thumbBase ?? "";
     const imgSrc =
       mode === "stored"
-        ? `${base}/${size === "sm" ? 640 : 1280}.webp`
+        ? `${base}/${size === "sm" ? 640 : storedWidths(base).includes(960) ? 960 : 1280}.webp`
         : mode === "proxy"
           ? proxied(src, size === "lg" ? 1200 : size === "md" ? 800 : 400)
           : src;
     const imgSrcSet =
       mode === "stored"
-        ? `${base}/640.webp 640w, ${base}/1280.webp 1280w`
+        ? storedWidths(base).map((w) => `${base}/${w}.webp ${w}w`).join(", ")
         : mode === "proxy"
           ? PROXY_WIDTHS.map((w) => `${proxied(src, w)} ${w}w`).join(", ")
           : undefined;
