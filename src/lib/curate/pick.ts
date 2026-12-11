@@ -47,6 +47,14 @@ const MARQUEE: Record<string, number> = {
   stratechery: 2,
 };
 
+/** A headline that makes sense on its own: 3+ words, not code ("::highlight()", "<dialog>"). */
+export function readsAlone(title: string): boolean {
+  const t = title.trim();
+  if (/^[:<@.#[{(]/.test(t) || /\(\)/.test(t)) return false;
+  const words = t.match(/[A-Za-z0-9\u00C0-\u024F]+/g) ?? [];
+  return words.length >= 3 && words.filter((w) => /[A-Za-z]{2}/.test(w)).length >= 2;
+}
+
 /** Tier 3 (tech-news/gadget) is never the hero, editor's pick, or a must-read. */
 const FEATURABLE_TIER = 2;
 
@@ -187,7 +195,7 @@ export function pickCuration(
     (s) => !isAiThemed(s.row.title) && s.row.category !== "ai-tools" && s.row.category !== "tech-news"
   );
   const designLead = nonAi.filter((s) => DESIGN_LEAD_CATS.has(s.row.category));
-  const leadPool = designLead.length
+  const basePool = designLead.length
     ? designLead
     : nonAi.length
       ? nonAi
@@ -196,6 +204,11 @@ export function pickCuration(
         : unseen.length
           ? unseen
           : featurable;
+  // The lead headline is shown alone (morning notification, tab title, email
+  // subject), so it must make sense without the card: skip code-like or
+  // one-word titles ("::highlight()" led on 2026-12-11). Relaxes if empty.
+  const readable = basePool.filter((s) => readsAlone(s.row.title));
+  const leadPool = readable.length ? readable : basePool;
   const withImg = leadPool.filter((s) => showsImage(s.row));
   const freshGallery = galleryLeads.filter((s) => ageHours(s.row) <= 48);
   const t1 = (maxH: number) =>
