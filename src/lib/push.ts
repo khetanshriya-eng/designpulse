@@ -68,9 +68,17 @@ async function morningPayload(): Promise<Payload | null> {
     .maybeSingle();
   const title = hero?.title?.trim();
   if (!title) return null;
+  // Title = brand + day, so a cryptic headline ("::highlight()") still reads
+  // as Designator's morning edition; the headline goes in the body.
+  const day = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
   return {
-    title: title.length > 90 ? `${title.slice(0, 87).trimEnd()}…` : title,
-    body: "Today's top story on Designator. Tap for the full edition.",
+    title: `Designator · ${day.replace(",", "")}`,
+    body: `Top story: ${title.length > 110 ? `${title.slice(0, 107).trimEnd()}…` : title}`,
     url: `${SITE_URL}/edition/${date}?utm_source=push&utm_medium=notification&utm_campaign=morning`,
   };
 }
