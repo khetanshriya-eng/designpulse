@@ -2,6 +2,7 @@
 
 import { useSubscribe } from "./useSubscribe";
 import { SOURCES } from "@/data/sources";
+import { NotifyToggle } from "./NotifyToggle";
 
 /**
  * Homepage email-capture CTA. Posts to /api/subscribe (Supabase list + Resend welcome).
@@ -51,6 +52,7 @@ export function NewsletterCTA() {
               If Designator landed there, drag it to Primary so you never miss
               an edition.
             </p>
+            <NotifyToggle className="mt-5" />
           </div>
         ) : (
           <div className="grid md:grid-cols-[minmax(0,1fr)_260px] items-stretch">
@@ -119,6 +121,7 @@ export function NewsletterCTA() {
                   Free · One email a day · Unsubscribe in one click
                 </p>
               )}
+              <NotifyToggle className="mt-4" />
             </div>
 
             {/* Flat color-block panel with the envelope mark — desktop only. */}
