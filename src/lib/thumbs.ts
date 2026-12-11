@@ -18,7 +18,11 @@ import type { Logger } from "@/lib/logger";
  * card then falls back to the proxy, the original, then the pixel mosaic.
  */
 export const THUMB_BUCKET = "thumbs";
-export const THUMB_WIDTHS = [640, 1280] as const;
+export const THUMB_WIDTHS = [640, 960, 1280] as const;
+/** v2 (11 Dec): adds the 960 step so phones and retina cards stop pulling
+ *  1280. Stored under `<id>/v2/`; thumb_path = "<id>/v2" tells ArticleImage
+ *  which widths exist. Older rows keep "<id>" (640 + 1280 only). */
+export const THUMB_VERSION = "v2";
 
 const MAX_BYTES = 12 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
@@ -26,6 +30,7 @@ const FETCH_TIMEOUT_MS = 8000;
 type Row = {
   id: string;
   thumbnail_url: string | null;
+  thumb_path?: string | null;
   is_featured: boolean;
   is_must_read: boolean;
   sources: { slug: string } | { slug: string }[] | null;
@@ -68,9 +73,15 @@ async function download(url: URL): Promise<Buffer> {
   return buf;
 }
 
-async function makeOne(row: Row): Promise<"ok" | "failed"> {
+async function makeOne(row: Row, upgrade = false): Promise<"ok" | "failed"> {
   const db = createServiceClient();
-  const url = row.thumbnail_url ? safeRemote(row.thumbnail_url) : null;
+  // Upgrades re-encode from our own stored 1280 copy: always reachable, unlike
+  // some originals (hotlink blocks, deleted posts).
+  const url = upgrade
+    ? safeRemote(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${THUMB_BUCKET}/${row.thumb_path}/1280.webp`)
+    : row.thumbnail_url
+      ? safeRemote(row.thumbnail_url)
+      : null;
   try {
     if (!url) throw new Error("unsafe or missing url");
     const input = await download(url);
@@ -87,17 +98,18 @@ async function makeOne(row: Row): Promise<"ok" | "failed"> {
         .toBuffer();
       const { error } = await db.storage
         .from(THUMB_BUCKET)
-        .upload(`${row.id}/${w}.webp`, out, {
+        .upload(`${row.id}/${THUMB_VERSION}/${w}.webp`, out, {
           contentType: "image/webp",
           cacheControl: "31536000",
           upsert: true,
         });
       if (error) throw new Error(`upload: ${error.message}`);
     }
-    await db.from("articles").update({ thumb_path: row.id }).eq("id", row.id);
+    await db.from("articles").update({ thumb_path: `${row.id}/${THUMB_VERSION}` }).eq("id", row.id);
     return "ok";
   } catch (err) {
-    await db.from("articles").update({ thumb_path: "-" }).eq("id", row.id);
+    // An upgrade that fails (original gone, host blocks us) keeps the old copy.
+    if (!upgrade) await db.from("articles").update({ thumb_path: "-" }).eq("id", row.id);
     throw err;
   }
 }
@@ -109,18 +121,23 @@ export async function runThumbs(opts: {
   budgetMs?: number;
   /** Look back this many days (backfill); default 3. */
   days?: number;
+  /** Re-make older (pre-v2) thumbnails instead of missing ones. */
+  upgrade?: boolean;
   log: Logger;
 }): Promise<{ picked: number; made: number; failed: number; skipped: number; errors: string[] }> {
-  const { limit = 30, concurrency = 4, budgetMs = 40000, days = 3, log } = opts;
+  const { limit = 30, concurrency = 4, budgetMs = 40000, days = 3, upgrade = false, log } = opts;
   const started = Date.now();
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const db = createServiceClient();
 
   // Visible stories first: featured / must-read, then the newest summarized.
-  const { data, error } = await db
+  let query = db
     .from("articles")
-    .select("id, thumbnail_url, is_featured, is_must_read, sources(slug)")
-    .is("thumb_path", null)
+    .select("id, thumbnail_url, thumb_path, is_featured, is_must_read, sources(slug)");
+  query = upgrade
+    ? query.not("thumb_path", "is", null).neq("thumb_path", "-").not("thumb_path", "like", `%/${THUMB_VERSION}`)
+    : query.is("thumb_path", null);
+  const { data, error } = await query
     .not("thumbnail_url", "is", null)
     .not("summary", "is", null)
     .gte("published_at", since)
@@ -135,7 +152,7 @@ export async function runThumbs(opts: {
   let skipped = 0;
   for (const r of (data ?? []) as Row[]) {
     // Mosaic-only sources never show their image, so don't store it.
-    if (MOSAIC_SOURCE_SLUGS.has(slugOf(r))) {
+    if (!upgrade && MOSAIC_SOURCE_SLUGS.has(slugOf(r))) {
       skipped += 1;
       await db.from("articles").update({ thumb_path: "-" }).eq("id", r.id);
       continue;
@@ -151,7 +168,7 @@ export async function runThumbs(opts: {
     while (next < rows.length && Date.now() - started < budgetMs) {
       const row = rows[next++];
       try {
-        await makeOne(row);
+        await makeOne(row, upgrade);
         made += 1;
       } catch (err) {
         failed += 1;
