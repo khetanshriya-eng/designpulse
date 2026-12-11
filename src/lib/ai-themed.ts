@@ -9,8 +9,35 @@
 const AI_TERMS =
   /\b(ai|a\.i\.|agi|llms?|gpt[-\s]?\d*|chatgpt|claude|gemini|copilot|openai|anthropic|deepmind|mistral|llama|agents?|agentic|genai|machine learning|neural)\b/i;
 
+/**
+ * Practical AI is let through (2026-12-11, from the survey): 16 of 19 readers
+ * say there's too much AI, yet the AI they actually share is how it shows up
+ * in their tools ("Figma MCP with Claude", Photoshop's new features, an AI
+ * workflow). So an AI headline that names a design tool is not capped, unless
+ * it's neither a how-to nor a change readers can use in the tool, or it's about
+ * a model or AI company ("OpenAI's new model comes to Figma", "Figma's most
+ * AI-forward markets" stay capped; "How to use Figma's MCP with Claude",
+ * "The Figma agent is now available in FigJam" don't).
+ */
+const DESIGN_TOOLS =
+  /\b(figma|figjam|adobe|photoshop|illustrator|indesign|lightroom|firefly|after effects|premiere|framer|canva|sketch|penpot|procreate|spline|webflow|rive|affinity|protopie|uizard|relume)\b/i;
+const MODEL_TALK =
+  /\b(openai|anthropic|deepmind|mistral|llama|gpt[-\s]?\d*|chatgpt|gemini|agi|llms?|model|funding|raises|valuation|ceo)\b/i;
+const HOW_TO =
+  /\b(how (to|i)|using|use|workflow|tutorial|guide|tips?|tricks?|step[- ]by[- ]step|walkthrough|mcp|plugins?|explained|hands[- ]on|in practice)\b/i;
+
+/** A change inside the tool readers can use: a feature, an update, a launch. */
+const TOOL_CHANGE =
+  /\b(updates?|new|now (available|in|on)|introduc\w*|launch\w*|ships?|adds?|features?|manage|toolkit|what'?s new|release notes)\b/i;
+
+export function isPracticalAi(title: string): boolean {
+  if (!DESIGN_TOOLS.test(title)) return false;
+  if (HOW_TO.test(title)) return true;
+  return TOOL_CHANGE.test(title) && !MODEL_TALK.test(title);
+}
+
 export function isAiThemed(title: string): boolean {
-  return AI_TERMS.test(title);
+  return AI_TERMS.test(title) && !isPracticalAi(title);
 }
 
 /** YouTube Shorts and other clips: fine in lists, never the lead story. */
