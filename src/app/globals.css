@@ -489,11 +489,11 @@ html[data-theme="dark"] .surface-card {
   85% { opacity: 1; }
   100% { transform: translateY(105vh) rotate(var(--spin, 360deg)); opacity: 0; }
 }
-/* A read story's card dims (ReadBadge marks it); back to full on hover. */
+/* A read story's card dims as soon as it's marked (ReadBadge). No hover or
+   focus restore: the clicked card keeps focus and the pointer, which held
+   it at full strength until the reader clicked elsewhere (2026-12-23). */
 .read-card { transition: opacity 0.15s ease; }
 .read-card:has([data-read-badge]) { opacity: 0.62; }
-.read-card:has([data-read-badge]):hover,
-.read-card:has([data-read-badge]):focus-within { opacity: 1; }
 
 @keyframes slideUp {
   from { opacity: 0; transform: translateY(10px); }
