@@ -1,13 +1,14 @@
 /**
  * Morning browser notification ("morning alert", migration 0011).
  *
- * Readers turn it on from the "9 am alert" in the header (NavAlert) or the
- * nudge after an email signup (SignupNudge); the browser hands us a push
- * endpoint plus two keys, stored in push_subscriptions. At 09:00 IST a
- * Supabase pg_cron job (migration 0012) calls /api/cron/push, which runs
- * runMorningPush(): one notification per browser with today's top story,
- * opening today's edition. 9 am, not 6 am with the email: readers get it at
- * their desks (Vercel Hobby's two crons are both taken by the pipeline).
+ * Readers turn it on from "Daily alert" in the header (NavAlert), picking an
+ * hour from 6 am to 11 pm in their own time zone (2026-12-23; 9 am before
+ * that). The browser hands us a push endpoint plus two keys, stored in
+ * push_subscriptions with send_hour and tz. Every 30 minutes a Supabase
+ * pg_cron job (migrations 0012, 0014) calls /api/cron/push, which runs
+ * runMorningPush(): one notification to each browser whose hour it is, with
+ * the latest edition's top story (Vercel Hobby's two crons are both taken by
+ * the pipeline).
  *
  * Web push is free and needs no third party beyond the browser's own push
  * service. Keys (VAPID) live in env:
@@ -54,16 +55,22 @@ function configured(): boolean {
 
 type Payload = { title: string; body: string; url: string };
 
-/** Today's top story, from today's edition. Null when there's no edition yet. */
+/**
+ * The latest edition's top story. Latest, not "today in IST": a reader whose
+ * hour falls before 6 am IST (late evening in the Americas) gets the newest
+ * edition there is. Null when there's no edition at all.
+ */
 async function morningPayload(): Promise<Payload | null> {
   const svc = createServiceClient();
-  const date = istToday();
   const { data: edition } = await svc
     .from("editions")
-    .select("hero_article_id")
-    .eq("edition_date", date)
+    .select("edition_date, hero_article_id")
+    .lte("edition_date", istToday())
+    .order("edition_date", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (!edition?.hero_article_id) return null;
+  const date = edition.edition_date as string;
   const { data: hero } = await svc
     .from("articles")
     .select("title")
@@ -93,9 +100,34 @@ export type PushResult = {
   skipped?: string;
 };
 
+/** Local date (YYYY-MM-DD), hour and minute now in a time zone. */
+function localNow(tz: string, now: Date): { date: string; hour: number; minute: number } {
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(now)
+        .map((p) => [p.type, p.value])
+    );
+    return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
+  } catch {
+    return localNow("Asia/Kolkata", now);
+  }
+}
+
 /**
- * Send today's notification to every browser that hasn't had it yet today.
- * Safe to call twice: rows are stamped with last_sent_on (IST day).
+ * Send the day's notification to every browser whose chosen hour it is now,
+ * in its own time zone, and that hasn't had one today (its local date).
+ * pg_cron calls this at :00 and :30 UTC (migration 0014); a browser is due in
+ * the first half of its hour, so each one gets exactly one run.
+ * Safe to call twice: rows are stamped with last_sent_on (local date).
  *
  * hosts: production send = PROD_HOSTS; a preview test passes its own host so
  * only browsers subscribed on that preview get it.
@@ -111,15 +143,33 @@ export async function runMorningPush(
   if (!payload) return { sent: 0, removed: 0, failed: 0, skipped: "no edition today" };
 
   const svc = createServiceClient();
-  const today = istToday();
-  let q = svc
+  const now = new Date();
+  type Sub = { id: number; endpoint: string; p256dh: string; auth: string; last_sent_on: string | null; send_hour?: number; tz?: string };
+  const first = await svc
     .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth, last_sent_on")
+    .select("id, endpoint, p256dh, auth, last_sent_on, send_hour, tz")
     .in("host", opts.hosts ?? PROD_HOSTS)
-    .limit(2000);
-  if (!opts.test) q = q.or(`last_sent_on.is.null,last_sent_on.lt.${today}`);
-  const { data: subs, error } = await q;
+    .limit(5000);
+  let all: Sub[] | null = first.data as Sub[] | null;
+  let error = first.error;
+  // Before migration 0014: everyone is 9 am India time.
+  if (error && /send_hour|tz/.test(error.message)) {
+    const old = await svc
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth, last_sent_on")
+      .in("host", opts.hosts ?? PROD_HOSTS)
+      .limit(5000);
+    all = old.data as Sub[] | null;
+    error = old.error;
+  }
   if (error) throw error;
+  const localDate = new Map<number, string>();
+  const subs = (all ?? []).filter((s) => {
+    const t = localNow(s.tz ?? "Asia/Kolkata", now);
+    localDate.set(s.id, t.date);
+    if (opts.test) return true;
+    return t.hour === (s.send_hour ?? 9) && t.minute < 30 && (!s.last_sent_on || s.last_sent_on < t.date);
+  });
 
   const deadline = Date.now() + (opts.budgetMs ?? 8000);
   const body = JSON.stringify(payload);
@@ -135,7 +185,7 @@ export async function runMorningPush(
     const results = await Promise.allSettled(
       batch.map((s) =>
         webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, {
-          TTL: 10 * 3600, // a laptop opened by 7 pm still gets the morning's story
+          TTL: 6 * 3600, // a laptop opened within 6 hours of the chosen time still gets it
           urgency: "normal",
           topic: "morning", // a newer morning push replaces an undelivered older one
           timeout: 5000,
@@ -160,7 +210,15 @@ export async function runMorningPush(
   }
 
   if (delivered.length && !opts.test) {
-    await svc.from("push_subscriptions").update({ last_sent_on: today, fail_count: 0 }).in("id", delivered);
+    // Stamp each browser with its own local date (grouped, one update per date).
+    const byDate = new Map<string, number[]>();
+    for (const id of delivered) {
+      const d = localDate.get(id)!;
+      byDate.set(d, [...(byDate.get(d) ?? []), id]);
+    }
+    for (const [d, ids] of byDate) {
+      await svc.from("push_subscriptions").update({ last_sent_on: d, fail_count: 0 }).in("id", ids);
+    }
   }
   if (gone.length) await svc.from("push_subscriptions").delete().in("id", gone);
   // Repeated non-404 failures (bad keys, a dead push service) get dropped after 5 days.

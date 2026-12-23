@@ -16,6 +16,34 @@ export type PushState = "hidden" | "off" | "busy" | "on" | "blocked";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 const CHANGED = "designator-push-changed";
+const HOUR_KEY = "designator-alert-hour";
+/** Opens the header alert menu on the time picker (signup nudge, caught-up popup). */
+export const OPEN_ALERT = "designator-open-alert";
+export const DEFAULT_HOUR = 9;
+
+/** 9 -> "9 am", 12 -> "12 pm", 18 -> "6 pm". */
+export function formatHour(h: number): string {
+  const n = h % 12 === 0 ? 12 : h % 12;
+  return `${n} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** The browser's time zone, e.g. "Asia/Kolkata". */
+export function timeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+  } catch {
+    return "Asia/Kolkata";
+  }
+}
+
+function storedHour(): number {
+  try {
+    const n = Number(localStorage.getItem(HOUR_KEY));
+    return Number.isInteger(n) && n >= 0 && n <= 23 && localStorage.getItem(HOUR_KEY) !== null ? n : DEFAULT_HOUR;
+  } catch {
+    return DEFAULT_HOUR;
+  }
+}
 
 function supported(): boolean {
   if (!VAPID) return false;
@@ -41,11 +69,12 @@ function track(name: string) {
   }
 }
 
-async function save(method: "POST" | "DELETE", sub: PushSubscription) {
+async function save(method: "POST" | "DELETE", sub: PushSubscription, hour?: number) {
+  const body = method === "POST" ? { ...sub.toJSON(), hour, tz: timeZone() } : sub.toJSON();
   await fetch("/api/push", {
     method,
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(sub.toJSON()),
+    body: JSON.stringify(body),
     keepalive: true,
   }).catch(() => {});
 }
@@ -60,10 +89,14 @@ async function current(): Promise<PushState> {
 
 export function usePush() {
   const [state, setState] = useState<PushState>("hidden");
+  const [hour, setHourState] = useState<number>(DEFAULT_HOUR);
 
   useEffect(() => {
     let live = true;
-    const sync = () => current().then((s) => live && setState(s));
+    const sync = () => {
+      setHourState(storedHour());
+      current().then((s) => live && setState(s));
+    };
     sync();
     // Keep every copy on the page in step (switch + after-reading prompt).
     window.addEventListener(CHANGED, sync);
@@ -75,7 +108,17 @@ export function usePush() {
 
   const changed = () => window.dispatchEvent(new Event(CHANGED));
 
-  async function turnOn() {
+  function remember(h: number) {
+    try {
+      localStorage.setItem(HOUR_KEY, String(h));
+    } catch {
+      /* fine: the server has it */
+    }
+    setHourState(h);
+  }
+
+  /** Turn the alert on at hour h (local time, 0-23). */
+  async function turnOn(h: number = hour) {
     setState("busy");
     try {
       const permission = await Notification.requestPermission();
@@ -88,7 +131,8 @@ export function usePush() {
       const sub =
         (await reg.pushManager.getSubscription()) ??
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(VAPID) }));
-      await save("POST", sub);
+      await save("POST", sub, h);
+      remember(h);
       track("push_on");
       setState("on");
     } catch {
@@ -113,7 +157,20 @@ export function usePush() {
     }
   }
 
-  return { state, turnOn, turnOff };
+  /** Change the time of an alert that's already on. */
+  async function setHour(h: number) {
+    remember(h);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) await save("POST", sub, h);
+      track("push_time");
+    } finally {
+      changed();
+    }
+  }
+
+  return { state, hour, turnOn, turnOff, setHour };
 }
 
 /** Pixel bell, same 16-grid style as ShareIcon. */

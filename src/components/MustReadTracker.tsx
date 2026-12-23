@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/lib/use-modal-a11y";
-import { usePush } from "./usePush";
+import { usePush, OPEN_ALERT } from "./usePush";
 
 /**
  * Read ticks and the "caught up" popup (2026-12-23, canvas option 5B).
@@ -13,7 +13,7 @@ import { usePush } from "./usePush";
  * days). Every story card shows a "Read" badge and dims once read
  * (ReadTracker records the clicks, ReadBadge shows them). When every
  * must-read in today's edition is read, a popup with confetti says you're
- * caught up, with links to past editions and the 9 am alert. Stories open on
+ * caught up, with links to past editions and the daily alert. Stories open on
  * the source site in a new tab, so the popup waits until the reader is back
  * on Designator. It shows once per edition.
  */
@@ -170,7 +170,7 @@ export function MustReadTracker({ date, urls }: { date: string; urls: string[] }
 
 function CaughtUp({ onClose }: { onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
-  const { state, turnOn } = usePush();
+  const { state } = usePush();
   useModalA11y(true, panel, onClose);
   const showAlert = state === "off" || state === "busy";
 
@@ -214,14 +214,13 @@ function CaughtUp({ onClose }: { onClose: () => void }) {
           {showAlert && (
             <button
               type="button"
-              disabled={state === "busy"}
-              onClick={async () => {
-                await turnOn();
+              onClick={() => {
                 onClose();
+                window.dispatchEvent(new Event(OPEN_ALERT));
               }}
-              className="inline-flex items-center whitespace-nowrap px-4 py-2.5 border-[3px] border-[#1a1340] bg-[#5b3df5] shadow-[3px_3px_0_#1a1340] font-pixel font-bold text-[14px] text-[#fffaf0] disabled:opacity-70"
+              className="inline-flex items-center whitespace-nowrap px-4 py-2.5 border-[3px] border-[#1a1340] bg-[#5b3df5] shadow-[3px_3px_0_#1a1340] font-pixel font-bold text-[14px] text-[#fffaf0]"
             >
-              Turn on 9 am alert
+              Get a daily alert
             </button>
           )}
         </div>

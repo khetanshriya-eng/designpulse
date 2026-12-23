@@ -143,6 +143,9 @@ export type PushSubscriptionRow = {
   host: string | null;
   last_sent_on: string | null;
   fail_count: number;
+  /** Local hour to send (0-23) and the browser's IANA zone (migration 0014). */
+  send_hour: number;
+  tz: string;
 };
 
 export type ReaderVisitRow = {
