@@ -45,7 +45,7 @@ function ListCard({ article }: { article: Article }) {
         <h3 className="font-title text-[14px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-3">
           {article.title}
         </h3>
-        <div className="mt-1 flex items-center gap-2 text-[11px] text-ink-subtle">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-subtle">
           <SourceBadge sourceId={article.sourceId} />
           <span aria-hidden>·</span>
           <span className="whitespace-nowrap">
@@ -239,7 +239,7 @@ function CompactCard({ article }: { article: Article }) {
         <ArticleImage article={article} aspect="square" size="sm" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
           <SourceBadge sourceId={article.sourceId} />
           <ReadBadge url={article.url} inline />
         </div>
