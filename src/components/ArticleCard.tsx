@@ -101,14 +101,16 @@ function DefaultCard({ article }: { article: Article }) {
             {article.summary}
           </p>
         )}
-        <div className="flex items-center gap-2 text-[11px] text-ink-subtle pt-1 mt-auto">
-          <span>{formatRelativeTime(article.publishedAt)}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[11px] text-ink-subtle pt-1 mt-auto">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
           {readTime && (
             <>
               <span aria-hidden>·</span>
-              <span>{readTime}</span>
+              <span className="whitespace-nowrap">{readTime}</span>
             </>
           )}
+          </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
@@ -135,14 +137,16 @@ function TextLedCard({ article, readTime, compactSummary = false }: { article: A
             {article.summary}
           </p>
         )}
-        <div className="flex items-center gap-2 text-[11px] text-ink-subtle pt-1 mt-auto">
-          <span>{formatRelativeTime(article.publishedAt)}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[11px] text-ink-subtle pt-1 mt-auto">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
           {readTime && (
             <>
               <span aria-hidden>·</span>
-              <span>{readTime}</span>
+              <span className="whitespace-nowrap">{readTime}</span>
             </>
           )}
+          </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
@@ -168,14 +172,16 @@ function MediumCard({ article }: { article: Article }) {
         <h3 className="font-title text-[15px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-4">
           {article.title}
         </h3>
-        <div className="flex items-center gap-2 text-[11px] text-ink-subtle pt-0.5 mt-auto">
-          <span>{formatRelativeTime(article.publishedAt)}</span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[11px] text-ink-subtle pt-0.5 mt-auto">
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
           {readTime && (
             <>
               <span aria-hidden>·</span>
-              <span>{readTime}</span>
+              <span className="whitespace-nowrap">{readTime}</span>
             </>
           )}
+          </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
@@ -213,11 +219,11 @@ function HorizontalCard({ article }: { article: Article }) {
             </p>
           )}
           <div className="flex items-center gap-2 text-[11px] text-ink-subtle mt-auto">
-            <span>{formatRelativeTime(article.publishedAt)}</span>
+            <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
             {readTime && (
               <>
                 <span aria-hidden>·</span>
-                <span>{readTime}</span>
+                <span className="whitespace-nowrap">{readTime}</span>
               </>
             )}
           </div>
