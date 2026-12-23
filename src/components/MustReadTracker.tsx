@@ -7,31 +7,47 @@ import { useModalA11y } from "@/lib/use-modal-a11y";
 import { usePush } from "./usePush";
 
 /**
- * Must-read ticks and the "caught up" popup (2026-12-23, canvas option 5B).
+ * Read ticks and the "caught up" popup (2026-12-23, canvas option 5B).
  *
- * Opening a must-read marks it read in this browser only (localStorage, reset
- * with each edition). Read cards get a "Read" badge and dim. Once every
- * must-read is open, a popup with confetti says you're caught up, with links
- * to past editions and the 9 am alert. Stories open on the source site in a
- * new tab, so the popup waits until the reader is back on Designator. It
- * shows once per edition.
+ * Opening any story marks it read in this browser only (localStorage, kept 7
+ * days). Every story card shows a "Read" badge and dims once read
+ * (ReadTracker records the clicks, ReadBadge shows them). When every
+ * must-read in today's edition is read, a popup with confetti says you're
+ * caught up, with links to past editions and the 9 am alert. Stories open on
+ * the source site in a new tab, so the popup waits until the reader is back
+ * on Designator. It shows once per edition.
  */
-const KEY = "designator-reads";
+const KEY = "designator-read";
 const SHOWN_KEY = "designator-caughtup";
-const EVENT = "designator-reads";
+const EVENT = "designator-read";
+const KEEP_MS = 7 * 24 * 3600 * 1000;
 
-type Reads = { date: string; urls: string[] };
+type Reads = Record<string, number>; // url -> when it was opened
 
-function load(): Reads | null {
+function parse(raw: string | null): Reads {
+  if (!raw) return {};
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Reads) : null;
+    const r = JSON.parse(raw);
+    return r && typeof r === "object" && !Array.isArray(r) ? (r as Reads) : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-function save(r: Reads) {
+function load(): Reads {
+  try {
+    return parse(localStorage.getItem(KEY));
+  } catch {
+    return {};
+  }
+}
+
+function markRead(url: string) {
+  const now = Date.now();
+  const r = load();
+  if (r[url]) return;
+  for (const [u, t] of Object.entries(r)) if (now - t > KEEP_MS) delete r[u];
+  r[url] = now;
   try {
     localStorage.setItem(KEY, JSON.stringify(r));
   } catch {
@@ -56,25 +72,49 @@ const snapshot = () => {
   }
 };
 
-/** "Read" badge for one must-read card; renders nothing until it's read. */
-export function ReadBadge({ url }: { url: string }) {
+/**
+ * "Read" badge for a story card; renders nothing until the story is read.
+ * Default: pinned to the card's top-right corner (the card must be
+ * `relative`). `inline` sits in a row, for list items. Put `read-card` on the
+ * card so it dims.
+ */
+export function ReadBadge({ url, inline = false }: { url: string; inline?: boolean }) {
   const raw = useSyncExternalStore(subscribe, snapshot, () => "");
-  let read = false;
-  try {
-    read = !!raw && (JSON.parse(raw) as Reads).urls.includes(url);
-  } catch {
-    read = false;
-  }
-  if (!read) return null;
+  if (!raw || !parse(raw)[url]) return null;
   return (
     <span
       data-read-badge
-      className="absolute top-2.5 right-2.5 z-[3] inline-flex items-center gap-[5px] px-2 py-[3px] border-2 border-[#1a1340] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_#1a1340] font-pixel text-[11px] font-bold leading-none pointer-events-none"
+      className={`${inline ? "relative shrink-0" : "absolute top-2.5 right-2.5 z-[3]"} inline-flex items-center gap-[5px] px-2 py-[3px] border-2 border-[#1a1340] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_#1a1340] font-pixel text-[11px] font-bold leading-none pointer-events-none whitespace-nowrap`}
     >
       <PixelTick size={11} color="#1a1340" />
       Read
     </span>
   );
+}
+
+/** Records every story opened from Designator (mounted once, in the layout). */
+export function ReadTracker() {
+  useEffect(() => {
+    try {
+      localStorage.removeItem("designator-reads"); // first version's key
+    } catch {
+      /* fine */
+    }
+    const onClick = (e: MouseEvent) => {
+      if (e.type === "auxclick" && e.button !== 1) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target !== "_blank" || !/^https?:/.test(a.href)) return;
+      if (new URL(a.href).origin === location.origin) return;
+      markRead(a.getAttribute("href") ?? a.href);
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    document.addEventListener("auxclick", onClick, { capture: true });
+    return () => {
+      document.removeEventListener("click", onClick, { capture: true });
+      document.removeEventListener("auxclick", onClick, { capture: true });
+    };
+  }, []);
+  return null;
 }
 
 export function MustReadTracker({ date, urls }: { date: string; urls: string[] }) {
@@ -83,10 +123,6 @@ export function MustReadTracker({ date, urls }: { date: string; urls: string[] }
 
   useEffect(() => {
     if (urls.length === 0) return;
-    // A new edition starts a fresh list.
-    const cur = load();
-    if (!cur || cur.date !== date) save({ date, urls: [] });
-
     const shownToday = () => {
       try {
         return localStorage.getItem(SHOWN_KEY) === date;
@@ -96,7 +132,7 @@ export function MustReadTracker({ date, urls }: { date: string; urls: string[] }
     };
     const allRead = () => {
       const r = load();
-      return !!r && r.date === date && urls.every((u) => r.urls.includes(u));
+      return urls.every((u) => r[u]);
     };
     const show = () => {
       if (!pending.current || shownToday() || document.visibilityState !== "visible") return;
@@ -109,34 +145,21 @@ export function MustReadTracker({ date, urls }: { date: string; urls: string[] }
       setOpen(true);
     };
     const arm = () => {
-      if (shownToday() || !allRead()) return;
+      if (pending.current || shownToday() || !allRead()) return;
       pending.current = true;
       // Usually the story opened in a new tab and this one is hidden: show on
       // return. A background-tab open leaves this tab visible: show shortly.
       window.setTimeout(show, 1200);
-    };
-
-    const onClick = (e: MouseEvent) => {
-      if (e.type === "auxclick" && e.button !== 1) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || !urls.includes(a.href) && !urls.includes(a.getAttribute("href") ?? "")) return;
-      const url = urls.includes(a.href) ? a.href : (a.getAttribute("href") as string);
-      const r = load();
-      const list = r && r.date === date ? r.urls : [];
-      if (!list.includes(url)) save({ date, urls: [...list, url] });
-      arm();
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") show();
     };
 
     arm(); // read them all earlier but never came back to see it
-    document.addEventListener("click", onClick, { capture: true });
-    document.addEventListener("auxclick", onClick, { capture: true });
+    window.addEventListener(EVENT, arm);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      document.removeEventListener("click", onClick, { capture: true });
-      document.removeEventListener("auxclick", onClick, { capture: true });
+      window.removeEventListener(EVENT, arm);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [date, urls]);

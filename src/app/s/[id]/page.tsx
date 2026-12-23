@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/ArticleCard";
 import { ArticleImage } from "@/components/ArticleImage";
+import { ReadBadge } from "@/components/MustReadTracker";
 import { NewsletterCTA } from "@/components/NewsletterCTA";
 import { SectionHeader } from "@/components/SectionHeader";
 import { SourceBadge } from "@/components/SourceBadge";
@@ -74,6 +75,7 @@ export default async function StoryPage({ params }: { params: Promise<Params> })
       <section className="site-container pt-8 pb-14">
         <div className="surface-card relative">
           <span className="card-stripe" style={{ background: CATEGORY_META[story.category].stripeVar }} aria-hidden />
+          <ReadBadge url={story.url} />
           <div className="grid md:grid-cols-2 items-stretch">
             <div className="relative min-h-[220px] md:min-h-[340px] overflow-hidden">
               <ArticleImage article={story} fill size="lg" priority />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReadBadge } from "./MustReadTracker";
 import type { ReactNode } from "react";
 import { CATEGORY_META, type SourceCategory } from "@/data/sources";
 
@@ -31,13 +32,14 @@ export function PixelCard({
   children: ReactNode;
 }) {
   return (
-    <div className={`group surface-card relative flex flex-col h-full ${className}`}>
+    <div className={`group surface-card read-card relative flex flex-col h-full ${className}`}>
       <span
         className="card-stripe"
         style={{ background: CATEGORY_META[category].stripeVar }}
         aria-hidden
       />
       {children}
+      <ReadBadge url={href} />
       <Link
         href={href}
         target="_blank"

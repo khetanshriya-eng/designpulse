@@ -45,7 +45,6 @@ function PrimaryCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   return (
     <PixelCard href={article.url} title={article.title} category={article.category} className="h-full must-read-card">
-      <ReadBadge url={article.url} />
       <div className="relative flex-1 min-h-[220px]">
         <ArticleImage article={article} fill size="lg" />
       </div>
@@ -80,7 +79,7 @@ function PrimaryCard({ article }: { article: Article }) {
 function SecondaryCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   return (
-    <div className="group flex-1 must-read-card">
+    <div className="group flex-1 must-read-card read-card">
     <Link
       href={article.url}
       target="_blank"

@@ -1,3 +1,4 @@
+import { ReadBadge } from "./MustReadTracker";
 import Link from "next/link";
 import type { Article } from "@/data/articles";
 import { CATEGORY_META } from "@/data/sources";
@@ -19,7 +20,8 @@ export function HeroCard({
   return (
     // Overlay link (not one wrapping <a>) so the share button can sit above
     // it; same pattern as PixelCard.
-    <div className="group surface-card relative block">
+    <div className="group surface-card read-card relative block">
+      <ReadBadge url={article.url} />
       <span
         className="card-stripe"
         style={{ background: CATEGORY_META[article.category].stripeVar }}

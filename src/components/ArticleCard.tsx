@@ -4,6 +4,7 @@ import { SourceBadge } from "./SourceBadge";
 import { CategoryDot } from "./CategoryDot";
 import { ArticleImage } from "./ArticleImage";
 import { PixelCard } from "./PixelCard";
+import { ReadBadge } from "./MustReadTracker";
 import { PixelMosaic } from "./PixelMosaic";
 import { StoryShare } from "./StoryShare";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
@@ -35,7 +36,7 @@ function ListCard({ article }: { article: Article }) {
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex gap-3 py-3 border-b border-rule first:border-t items-center flex-1"
+      className="group read-card flex gap-3 py-3 border-b border-rule first:border-t items-center flex-1"
     >
       <div className="w-14 h-14 shrink-0 relative overflow-hidden">
         <ArticleImage article={article} fill size="sm" compact />
@@ -50,6 +51,7 @@ function ListCard({ article }: { article: Article }) {
           <span className="whitespace-nowrap">
             {formatRelativeTime(article.publishedAt)}
           </span>
+          <ReadBadge url={article.url} inline />
         </div>
       </div>
     </Link>
@@ -186,7 +188,7 @@ function HorizontalCard({ article }: { article: Article }) {
   return (
     // Fixed-height row (image fills, text clamped) so every item in the
     // Product / Podcasts lists is the same height. The whole row is one anchor.
-    <div className="group border-b border-rule first:border-t">
+    <div className="group read-card border-b border-rule first:border-t">
       <Link
         href={article.url}
         target="_blank"
@@ -200,6 +202,7 @@ function HorizontalCard({ article }: { article: Article }) {
           <div className="flex items-center gap-3">
             <SourceBadge sourceId={article.sourceId} />
             <CategoryDot category={article.category} />
+            <span className="ml-auto"><ReadBadge url={article.url} inline /></span>
           </div>
           <h3 className="font-title text-[15px] sm:text-[16px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-4">
             {article.title}
@@ -230,7 +233,7 @@ function CompactCard({ article }: { article: Article }) {
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex gap-3 items-start"
+      className="group read-card flex gap-3 items-start"
     >
       <div className="w-14 h-14 shrink-0">
         <ArticleImage article={article} aspect="square" size="sm" />
@@ -238,6 +241,7 @@ function CompactCard({ article }: { article: Article }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
           <SourceBadge sourceId={article.sourceId} />
+          <ReadBadge url={article.url} inline />
         </div>
         <h4 className="font-title text-[13px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-3">
           {article.title}
