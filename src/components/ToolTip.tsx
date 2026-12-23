@@ -1,7 +1,8 @@
 import type { Article } from "@/data/articles";
 import { sourceById } from "@/data/sources";
 import { toolName, toolTipScore } from "@/lib/ai-themed";
-import { formatRelativeTime } from "@/lib/format";
+import { formatReadTime, formatRelativeTime } from "@/lib/format";
+import { SourceBadge } from "./SourceBadge";
 import { ReadBadge } from "./MustReadTracker";
 import { ToolLogo } from "./ToolLogo";
 
@@ -13,6 +14,7 @@ import { ToolLogo } from "./ToolLogo";
 export function ToolTip({ article }: { article: Article }) {
   const tool = toolName(article.title);
   const source = sourceById(article.sourceId);
+  const readTime = formatReadTime(article);
   const kind = toolTipScore(article.title) === 2 ? "How to" : "What changed";
   return (
     <aside
@@ -33,7 +35,7 @@ export function ToolTip({ article }: { article: Article }) {
       </div>
       <div className="flex flex-col gap-2 p-5 md:p-6 min-w-0">
         <p className="font-label text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
-          {kind} · {formatRelativeTime(article.publishedAt)}
+          {kind}
         </p>
         <h2 id="tool-tip-title" className="font-title text-[17px] leading-snug text-ink group-hover:text-accent transition-colors [text-wrap-style:pretty]">
           {article.title}
@@ -41,9 +43,17 @@ export function ToolTip({ article }: { article: Article }) {
         {article.summary && (
           <p className="text-[14px] leading-relaxed text-ink-muted line-clamp-3 max-w-prose">{article.summary}</p>
         )}
-        <span className="self-start mt-1 font-pixel text-[13px] text-accent group-hover:underline whitespace-nowrap">
-          Read on {source.name} →
-        </span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-subtle">
+          <SourceBadge sourceId={article.sourceId} />
+          <span aria-hidden>·</span>
+          <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
+          {readTime && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="whitespace-nowrap">{readTime}</span>
+            </>
+          )}
+        </div>
       </div>
       {/* Whole card opens the story, like every other card. */}
       <a
