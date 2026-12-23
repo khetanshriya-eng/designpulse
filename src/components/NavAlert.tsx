@@ -50,8 +50,16 @@ function track(name: string) {
   }
 }
 
-/** "Asia/Kolkata" -> "Kolkata". */
+/** "Asia/Kolkata" -> "India Standard Time" (falls back to the city). */
 function zoneName(tz: string): string {
+  try {
+    const part = new Intl.DateTimeFormat("en-GB", { timeZone: tz, timeZoneName: "long" })
+      .formatToParts(new Date())
+      .find((p) => p.type === "timeZoneName");
+    if (part?.value && !/^GMT[+-]/.test(part.value)) return part.value;
+  } catch {
+    /* fall through */
+  }
   return (tz.split("/").pop() ?? tz).replace(/_/g, " ");
 }
 
@@ -179,8 +187,8 @@ export function NavAlert() {
           {on
             ? saved
               ? `Saved. You'll get it at ${formatHour(hour)}.`
-              : "The day's top story, once a day. Tap an hour to change it."
-            : "The day's top story, once a day. Tap an hour."}
+              : "Tap another hour to change it."
+            : "The day's top story, once a day."}
         </Text>
         <div role="radiogroup" aria-label="Alert time" className="flex flex-col gap-1.5 mb-3.5">
           {ROWS.map((r) => (
@@ -236,7 +244,7 @@ export function NavAlert() {
           )}
         </div>
         <p className="mt-3 text-[11px] leading-snug text-[#5c5470]">
-          Your time zone: {zoneName(timeZone())}. Change the time here any time.
+          Times are in {zoneName(timeZone())}.
         </p>
       </>
     );
