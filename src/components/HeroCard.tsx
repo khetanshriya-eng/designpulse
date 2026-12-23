@@ -66,7 +66,7 @@ export function HeroCard({
               {readTime && (
                 <span className="text-[12px] text-ink-subtle">{readTime}</span>
               )}
-              <StoryShare title={article.title} url={article.url} />
+              <StoryShare title={article.title} id={article.id} />
             </span>
           </div>
         </div>

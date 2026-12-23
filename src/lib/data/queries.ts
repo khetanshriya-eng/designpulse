@@ -12,7 +12,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/db/client";
 import { sourcePriority, type SourceCategory } from "@/data/sources";
-import { isAiThemed } from "@/lib/ai-themed";
+import { isAiThemed, isPracticalAi } from "@/lib/ai-themed";
 import {
   rowsToArticles,
   rowToArticle,
@@ -138,6 +138,37 @@ async function getArticleById(id: string): Promise<Article | null> {
   if (!data) return null;
   return rowToArticle(data as ArticleWithSource);
 }
+
+/**
+ * One story for its share page (/s/<id>, 2026-12-23). Null when the id is
+ * unknown or the story isn't ready to show (no summary yet).
+ */
+export const getStory = unstable_cache(
+  async (id: string): Promise<Article | null> => {
+    const a = await getArticleById(id);
+    return a && a.summary ? a : null;
+  },
+  ["story-v1"],
+  { revalidate: 600, tags: ["content"] }
+);
+
+/**
+ * "In your tools" (2026-12-23, from the survey: the most common ask was what
+ * changed in their tools and how to use it). The newest story from the last
+ * 3 days that names a design tool and is a how-to or a change readers can use
+ * (isPracticalAi). Null on days with none, and the slot hides.
+ */
+export const getToolTip = unstable_cache(
+  async (excludeIds: string[] = []): Promise<Article | null> => {
+    const pool = await fetchLatestPool(120, excludeIds, 3, "exclude-tech");
+    const hit = pool
+      .filter((r) => r.title && isPracticalAi(r.title))
+      .sort((a, b) => Date.parse(b.published_at ?? "") - Date.parse(a.published_at ?? ""))[0];
+    return hit ? rowToArticle(hit) : null;
+  },
+  ["tool-tip-v1"],
+  { revalidate: 600, tags: ["content"] }
+);
 
 /**
  * Curated must-reads, backfilled to `limit` so the homepage section is always

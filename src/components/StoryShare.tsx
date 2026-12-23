@@ -2,14 +2,18 @@
 
 import { useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * "Share" on a story card (2026-12-07; 12 of 19 surveyed
  * designers find content through colleagues sharing links).
  *
  * Phones: the native share sheet (WhatsApp, Slack, Messages…). Desktop or
- * no share sheet: copies "<title>\n<url>\nvia designatorapp.com" and shows
- * a toast. Logs a Clarity event "story_share" so we can count use.
+ * no share sheet: copies "<title>\n<link>" and shows a toast.
+ *
+ * The link is the story's Designator page (/s/<id>, 2026-12-23), not the
+ * source article: shares used to send people straight to the source, so
+ * Designator got nothing back from them. Logs a Clarity event "story_share" so we can count use.
  *
  * Cards are one big link (an overlay <Link> in PixelCard / HeroCard), so
  * this button sits above it (relative z-[2]) and stops the click from
@@ -17,11 +21,12 @@ import { createPortal } from "react-dom";
  */
 export function StoryShare({
   title,
-  url,
+  id,
   className = "",
 }: {
   title: string;
-  url: string;
+  /** Article id: the shared link is its Designator page. */
+  id: string;
   className?: string;
 }) {
   const [toast, setToast] = useState(false);
@@ -30,7 +35,8 @@ export function StoryShare({
     e.preventDefault();
     e.stopPropagation();
     track();
-    const text = `${title} (via Designator, designatorapp.com)`;
+    const url = `${SITE_URL}/s/${id}`;
+    const text = `${title} (via Designator)`;
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
       try {
         await navigator.share({ title, text, url });
@@ -39,7 +45,7 @@ export function StoryShare({
       }
       return;
     }
-    const body = `${title}\n${url}\nvia designatorapp.com`;
+    const body = `${title}\n${url}`;
     if (!(await copy(body))) return;
     setToast(true);
     window.setTimeout(() => setToast(false), 2500);

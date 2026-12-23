@@ -36,6 +36,17 @@ export function isPracticalAi(title: string): boolean {
   return TOOL_CHANGE.test(title) && !MODEL_TALK.test(title);
 }
 
+/** The design tool a headline names, in its usual spelling ("Figma"), or null. */
+const TOOL_NAMES: Record<string, string> = {
+  figjam: "FigJam", indesign: "InDesign", "after effects": "After Effects", protopie: "ProtoPie", webflow: "Webflow",
+};
+export function toolName(title: string): string | null {
+  const m = title.match(DESIGN_TOOLS);
+  if (!m) return null;
+  const k = m[1].toLowerCase();
+  return TOOL_NAMES[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
+}
+
 export function isAiThemed(title: string): boolean {
   return AI_TERMS.test(title) && !isPracticalAi(title);
 }

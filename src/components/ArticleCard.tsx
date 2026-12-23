@@ -107,7 +107,7 @@ function DefaultCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
-          <StoryShare title={article.title} url={article.url} className="ml-auto" />
+          <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
@@ -141,7 +141,7 @@ function TextLedCard({ article, readTime, compactSummary = false }: { article: A
               <span>{readTime}</span>
             </>
           )}
-          <StoryShare title={article.title} url={article.url} className="ml-auto" />
+          <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
@@ -174,7 +174,7 @@ function MediumCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
-          <StoryShare title={article.title} url={article.url} className="ml-auto" />
+          <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
     </PixelCard>

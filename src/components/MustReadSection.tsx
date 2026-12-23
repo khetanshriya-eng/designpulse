@@ -8,6 +8,7 @@ import { hasRealImage } from "@/lib/article-image";
 import { PixelCard } from "./PixelCard";
 import { StoryShare } from "./StoryShare";
 import { SectionHeader } from "./SectionHeader";
+import { ReadBadge } from "./MustReadTracker";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 
 export function MustReadSection({ articles }: { articles: Article[] }) {
@@ -43,7 +44,8 @@ export function MustReadSection({ articles }: { articles: Article[] }) {
 function PrimaryCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   return (
-    <PixelCard href={article.url} title={article.title} category={article.category} className="h-full">
+    <PixelCard href={article.url} title={article.title} category={article.category} className="h-full must-read-card">
+      <ReadBadge url={article.url} />
       <div className="relative flex-1 min-h-[220px]">
         <ArticleImage article={article} fill size="lg" />
       </div>
@@ -68,7 +70,7 @@ function PrimaryCard({ article }: { article: Article }) {
               <span>{readTime}</span>
             </>
           )}
-          <StoryShare title={article.title} url={article.url} className="ml-auto" />
+          <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
       </div>
     </PixelCard>
@@ -78,13 +80,14 @@ function PrimaryCard({ article }: { article: Article }) {
 function SecondaryCard({ article }: { article: Article }) {
   const readTime = formatReadTime(article);
   return (
-    <div className="group flex-1">
+    <div className="group flex-1 must-read-card">
     <Link
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="surface-card flex flex-col h-full"
+      className="surface-card relative flex flex-col h-full"
     >
+      <ReadBadge url={article.url} />
       <span
         className="card-stripe"
         style={{ background: CATEGORY_META[article.category].stripeVar }}
