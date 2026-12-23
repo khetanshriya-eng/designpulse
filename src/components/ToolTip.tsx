@@ -1,6 +1,6 @@
 import type { Article } from "@/data/articles";
 import { sourceById } from "@/data/sources";
-import { toolName } from "@/lib/ai-themed";
+import { toolName, toolTipScore } from "@/lib/ai-themed";
 import { formatRelativeTime } from "@/lib/format";
 
 /**
@@ -11,6 +11,7 @@ import { formatRelativeTime } from "@/lib/format";
 export function ToolTip({ article }: { article: Article }) {
   const tool = toolName(article.title);
   const source = sourceById(article.sourceId);
+  const kind = toolTipScore(article.title) === 2 ? "How to" : "What changed";
   return (
     <aside
       aria-labelledby="tool-tip-title"
@@ -26,7 +27,7 @@ export function ToolTip({ article }: { article: Article }) {
       </div>
       <div className="flex flex-col gap-2 p-5 md:p-6 min-w-0">
         <p className="font-label text-[11px] uppercase tracking-[0.12em] text-ink-subtle">
-          What changed · {formatRelativeTime(article.publishedAt)}
+          {kind} · {formatRelativeTime(article.publishedAt)}
         </p>
         <h2 id="tool-tip-title" className="font-title text-[17px] leading-snug text-ink [text-wrap-style:pretty]">
           {article.title}
