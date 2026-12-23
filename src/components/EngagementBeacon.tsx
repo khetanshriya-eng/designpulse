@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { isInternal } from "@/lib/internal";
 
 const VISIT_KEY = "designator-visit";
+const READER_KEY = "designator-reader";
 const DWELL_MS = 5_000;
 
 /** Random id for this browser-tab session only; nothing persistent. */
@@ -14,6 +15,24 @@ function visitId(): string | null {
     if (!id) {
       id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       sessionStorage.setItem(VISIT_KEY, id);
+    }
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Random id kept in this browser so a reader who comes back on another day
+ * counts once, as a returning reader (2026-12-23). Anonymous: no name, email
+ * or IP is tied to it, and clearing site data resets it.
+ */
+function readerId(): string | null {
+  try {
+    let id = localStorage.getItem(READER_KEY);
+    if (!id) {
+      id = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      localStorage.setItem(READER_KEY, id);
     }
     return id;
   } catch {
@@ -42,7 +61,7 @@ export function EngagementBeacon() {
       cleanup();
       const v = visitId();
       if (!v) return;
-      const payload = JSON.stringify({ v, p: pathname });
+      const payload = JSON.stringify({ v, r: readerId(), p: pathname });
       try {
         if (!navigator.sendBeacon?.("/api/visit", new Blob([payload], { type: "text/plain" }))) {
           void fetch("/api/visit", { method: "POST", body: payload, keepalive: true });

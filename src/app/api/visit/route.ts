@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const raw = await req.text().catch(() => "");
   if (!raw || raw.length > 1_000) return noContent();
 
-  let body: { v?: unknown; p?: unknown };
+  let body: { v?: unknown; r?: unknown; p?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -26,11 +26,14 @@ export async function POST(req: Request) {
   const visitId = typeof body.v === "string" && /^[a-z0-9]{8,40}$/i.test(body.v) ? body.v : null;
   const path = typeof body.p === "string" && body.p.startsWith("/") ? body.p.slice(0, 300) : null;
   if (!visitId || !path) return noContent();
+  const readerId = typeof body.r === "string" && /^[a-z0-9]{8,40}$/i.test(body.r) ? body.r : null;
 
   try {
-    const { error } = await createServiceClient()
-      .from("reader_visits")
-      .insert({ day: istToday(), visit_id: visitId, path, host: new URL(req.url).host });
+    const sb = createServiceClient();
+    const row = { day: istToday(), visit_id: visitId, path, host: new URL(req.url).host };
+    let { error } = await sb.from("reader_visits").insert({ ...row, reader_id: readerId });
+    // Before migration 0013 adds reader_id, keep recording the visit without it.
+    if (error && /reader_id/.test(error.message)) ({ error } = await sb.from("reader_visits").insert(row));
     if (error) throw error;
   } catch (err) {
     logger("api.visit").warn("visit not recorded (run migration 0008?)", { error: (err as Error).message });

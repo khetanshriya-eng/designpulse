@@ -66,6 +66,12 @@ export default function PrivacyPage() {
               site. Text you type into fields is masked and not recorded.
             </p>
             <p>
+              Designator also keeps a random ID in your browser so it can count
+              how many readers come back on another day. It isn&apos;t tied to your
+              name, email or anything else, and clearing this site&apos;s data
+              resets it.
+            </p>
+            <p>
               Both tools set cookies in your browser. You can block them with
               your browser settings or a content blocker, and the site works
               exactly the same.

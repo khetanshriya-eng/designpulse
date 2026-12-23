@@ -143,6 +143,9 @@ export type PushSubscriptionRow = {
   host: string | null;
   last_sent_on: string | null;
   fail_count: number;
+  /** Local hour to send (0-23) and the browser's IANA zone (migration 0014). */
+  send_hour: number;
+  tz: string;
 };
 
 export type ReaderVisitRow = {
@@ -150,6 +153,8 @@ export type ReaderVisitRow = {
   seen_at: string;
   day: string;
   visit_id: string;
+  /** Anonymous browser id (migration 0013); null on older rows. */
+  reader_id: string | null;
   path: string;
   host: string | null;
 };
@@ -200,7 +205,7 @@ export type Database = {
       };
       reader_visits: {
         Row: ReaderVisitRow;
-        Insert: Omit<ReaderVisitRow, "id" | "seen_at"> & { seen_at?: string };
+        Insert: Omit<ReaderVisitRow, "id" | "seen_at" | "reader_id"> & { seen_at?: string; reader_id?: string | null };
         Update: Partial<ReaderVisitRow>;
         Relationships: [];
       };

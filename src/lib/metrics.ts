@@ -206,6 +206,29 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
   const visitsPrev = (visitRows ?? []).filter((v) => v.day < weekStart);
   const readersNow = new Set(visitsNow.map((v) => v.visit_id)).size;
   const readersPrev = new Set(visitsPrev.map((v) => v.visit_id)).size;
+  // Returning readers (migration 0013): readers this week who also read on
+  // an earlier day in the last 30 days (anonymous browser id, reader_id).
+  const { data: readerRows } = await svc
+    .from("reader_visits")
+    .select("day, reader_id")
+    .gte("day", addDays(weekStart, -30))
+    .lte("day", weekEnd)
+    .in("host", PROD)
+    .not("reader_id", "is", null);
+  const firstDay = new Map<string, string>();
+  for (const r of readerRows ?? []) {
+    const id = r.reader_id as string;
+    if (!firstDay.has(id) || r.day < firstDay.get(id)!) firstDay.set(id, r.day);
+  }
+  const weekReaders = new Map<string, Set<string>>();
+  for (const r of readerRows ?? []) {
+    if (r.day < weekStart) continue;
+    const id = r.reader_id as string;
+    if (!weekReaders.has(id)) weekReaders.set(id, new Set());
+    weekReaders.get(id)!.add(r.day);
+  }
+  let returning = 0;
+  for (const [id, days] of weekReaders) if (days.size > 1 || firstDay.get(id)! < weekStart) returning++;
   const readPages = new Map<string, number>();
   for (const v of visitsNow) readPages.set(v.path, (readPages.get(v.path) ?? 0) + 1);
 
@@ -246,6 +269,7 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
     "REAL READERS (stayed 5 s+ or interacted; no bots)",
     `  Reader visits: ${readersNow}${delta(readersNow, readersPrev, readersPrev > 0)}`,
     `  Pages read: ${visitsNow.length}`,
+    `  Readers: ${weekReaders.size}, of whom ${returning} came back on another day`,
     `  Most read pages: ${top(readPages, 4)}`,
     "",
     "CLICKS OUT TO STORIES",

@@ -8,6 +8,7 @@ import { ScrollReset } from "@/components/ScrollReset";
 import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { Analytics } from "@/components/Analytics";
 import { OutboundTracker } from "@/components/OutboundTracker";
+import { ReadTracker } from "@/components/MustReadTracker";
 import { SOURCES } from "@/data/sources";
 import { EngagementBeacon } from "@/components/EngagementBeacon";
 import { InternalSwitch } from "@/components/InternalSwitch";
@@ -174,6 +175,7 @@ export default function RootLayout({
         {/* GA4 — production host only, App Router pageviews (see component). */}
         <Analytics />
         <OutboundTracker />
+        <ReadTracker />
         <EngagementBeacon />
         <InternalSwitch />
       </body>

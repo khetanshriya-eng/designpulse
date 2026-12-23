@@ -12,7 +12,9 @@ import { SiteIntro } from "@/components/SiteIntro";
 import { isAiThemed } from "@/lib/ai-themed";
 import { hasRealImage } from "@/lib/article-image";
 import { SectionHeader } from "@/components/SectionHeader";
-import { getByCategory, getEdition, getLatest } from "@/lib/data/queries";
+import { getByCategory, getEdition, getLatest, getToolTip } from "@/lib/data/queries";
+import { ToolTip } from "@/components/ToolTip";
+import { MustReadTracker } from "@/components/MustReadTracker";
 import { SOURCES, type SourceCategory } from "@/data/sources";
 import type { Article } from "@/data/articles";
 
@@ -60,6 +62,7 @@ export default async function Home() {
     inspirationPool,
     productPool,
     podcastPool,
+    toolTip,
   ] = await Promise.all([
     getLatest(6, excludeFromLatest),
     getByCategory("ai-tools", 12, excludeFromLatest),
@@ -70,11 +73,13 @@ export default async function Home() {
     getByCategory("inspiration", 8),
     getByCategory("product", 6, excludeFromLatest),
     getByCategory("podcasts", 6, excludeFromLatest),
+    getToolTip(excludeFromLatest),
   ]);
 
   const WEEK = 168; // hours
   const FORTNIGHT = 336; // podcasts publish less often
   const seen = new Set<string>(excludeFromLatest);
+  if (toolTip) seen.add(toolTip.id); // shown under the top story, not again below
   // `maxAi` caps AI-themed headlines in a section (the AI & Tools section
   // passes no cap). `maxAgeH` drops stale items: sections promise fresh news,
   // and a 17-day-old story sat in AI & Tools on 2026-11-26.
@@ -149,6 +154,7 @@ export default async function Home() {
       {edition.hero && (
         <section className="site-container pt-4 pb-16">
           <HeroCard article={edition.hero} headingAs="h2" />
+          {toolTip && <ToolTip article={toolTip} />}
         </section>
       )}
 
@@ -180,6 +186,7 @@ export default async function Home() {
       {edition.mustReads.length > 0 && (
         <section className="site-container pb-16">
           <MustReadSection articles={edition.mustReads} />
+          <MustReadTracker date={edition.date} urls={edition.mustReads.slice(0, 5).map((a) => a.url)} />
         </section>
       )}
 

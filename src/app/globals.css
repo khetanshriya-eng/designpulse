@@ -483,6 +483,18 @@ html[data-theme="dark"] .surface-card {
 }
 
 /* Share toast (desktop top-right / mobile bottom-center): subtle rise + fade. */
+/* Caught-up popup confetti (MustReadTracker). */
+@keyframes confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(var(--spin, 360deg)); opacity: 0; }
+}
+/* A read story's card dims as soon as it's marked (ReadBadge). No hover or
+   focus restore: the clicked card keeps focus and the pointer, which held
+   it at full strength until the reader clicked elsewhere (2026-12-23). */
+.read-card { transition: opacity 0.15s ease; }
+.read-card:has([data-read-badge]) { opacity: 0.62; }
+
 @keyframes slideUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }

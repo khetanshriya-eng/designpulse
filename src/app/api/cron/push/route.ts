@@ -1,7 +1,7 @@
 /**
- * GET /api/cron/push — send the 9 am notification.
+ * GET /api/cron/push — send the daily alert to browsers whose chosen hour it is.
  *
- * Production: called at 09:00 IST by a Supabase pg_cron job (migration 0012)
+ * Production: called every 30 min by a Supabase pg_cron job (migrations 0012, 0014)
  * with `Authorization: Bearer $CRON_SECRET`; sends to production subscribers
  * who haven't had today's yet, so a repeat call sends nothing twice.
  * Preview: open (previews sit behind Vercel login) but test-only: it sends to

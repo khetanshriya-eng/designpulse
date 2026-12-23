@@ -12,7 +12,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/db/client";
 import { sourcePriority, type SourceCategory } from "@/data/sources";
-import { isAiThemed } from "@/lib/ai-themed";
+import { isAiThemed, toolTipScore } from "@/lib/ai-themed";
 import {
   rowsToArticles,
   rowToArticle,
@@ -138,6 +138,40 @@ async function getArticleById(id: string): Promise<Article | null> {
   if (!data) return null;
   return rowToArticle(data as ArticleWithSource);
 }
+
+/**
+ * One story for its share page (/s/<id>, 2026-12-23). Null when the id is
+ * unknown or the story isn't ready to show (no summary yet).
+ */
+export const getStory = unstable_cache(
+  async (id: string): Promise<Article | null> => {
+    // A row the site never shows (no date, say) is a 404, not a crash.
+    const a = await getArticleById(id).catch(() => null);
+    return a && a.summary && a.publishedAt ? a : null;
+  },
+  ["story-v1"],
+  { revalidate: 600, tags: ["content"] }
+);
+
+/**
+ * "In your tools" (2026-12-23, from the survey: the most common ask was what
+ * changed in their tools and how to use it). The newest story from the last
+ * 7 days that names a design tool and is a how-to (first) or a non-AI change
+ * readers can use (toolTipScore). Null on days with none, and the slot hides.
+ */
+export const getToolTip = unstable_cache(
+  async (excludeIds: string[] = []): Promise<Article | null> => {
+    const pool = await fetchLatestPool(200, excludeIds, 7, "exclude-tech");
+    // How-tos first, then the newest.
+    const hit = pool
+      .map((r) => ({ r, score: toolTipScore(r.title ?? "") }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || Date.parse(b.r.published_at ?? "") - Date.parse(a.r.published_at ?? ""))[0]?.r;
+    return hit ? rowToArticle(hit) : null;
+  },
+  ["tool-tip-v3"],
+  { revalidate: 600, tags: ["content"] }
+);
 
 /**
  * Curated must-reads, backfilled to `limit` so the homepage section is always

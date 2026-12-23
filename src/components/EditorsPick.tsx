@@ -1,3 +1,4 @@
+import { ReadBadge } from "./MustReadTracker";
 import Link from "next/link";
 import type { Article } from "@/data/articles";
 import { SourceBadge } from "./SourceBadge";
@@ -12,8 +13,9 @@ export function EditorsPick({ article }: { article: Article }) {
         href={article.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative block surface-card"
+        className="relative block surface-card read-card"
       >
+        <ReadBadge url={article.url} />
         {/* Image sizing lives on this wrapper (fill mode) so the aspect can be
             responsive: taller 16/10 tile on mobile, cinematic 21/9 on md+. */}
         <div className="relative aspect-[16/10] md:aspect-[21/9]">
