@@ -145,8 +145,9 @@ async function getArticleById(id: string): Promise<Article | null> {
  */
 export const getStory = unstable_cache(
   async (id: string): Promise<Article | null> => {
-    const a = await getArticleById(id);
-    return a && a.summary ? a : null;
+    // A row the site never shows (no date, say) is a 404, not a crash.
+    const a = await getArticleById(id).catch(() => null);
+    return a && a.summary && a.publishedAt ? a : null;
   },
   ["story-v1"],
   { revalidate: 600, tags: ["content"] }
