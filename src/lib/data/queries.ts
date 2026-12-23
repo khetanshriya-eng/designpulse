@@ -155,18 +155,18 @@ export const getStory = unstable_cache(
 /**
  * "In your tools" (2026-12-23, from the survey: the most common ask was what
  * changed in their tools and how to use it). The newest story from the last
- * 3 days that names a design tool and is a how-to or a change readers can use
+ * 7 days that names a design tool and is a how-to or a change readers can use
  * (isPracticalAi). Null on days with none, and the slot hides.
  */
 export const getToolTip = unstable_cache(
   async (excludeIds: string[] = []): Promise<Article | null> => {
-    const pool = await fetchLatestPool(120, excludeIds, 3, "exclude-tech");
+    const pool = await fetchLatestPool(200, excludeIds, 7, "exclude-tech");
     const hit = pool
       .filter((r) => r.title && isPracticalAi(r.title))
       .sort((a, b) => Date.parse(b.published_at ?? "") - Date.parse(a.published_at ?? ""))[0];
     return hit ? rowToArticle(hit) : null;
   },
-  ["tool-tip-v1"],
+  ["tool-tip-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 
