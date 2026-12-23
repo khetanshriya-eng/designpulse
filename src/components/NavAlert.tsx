@@ -234,7 +234,16 @@ export function NavAlert() {
             </>
           ) : (
             <>
-              <button type="button" onClick={() => void turnOn(pick)} disabled={state === "busy"} className={btn}>
+              <button
+                type="button"
+                onClick={() => {
+                  // Picked a time just now: the "Pick your alert time" intro is for older alerts only.
+                  store("local")?.setItem(INTRO_KEY, "seen");
+                  void turnOn(pick);
+                }}
+                disabled={state === "busy"}
+                className={btn}
+              >
                 {state === "busy" ? "…" : `Turn on at ${formatHour(pick)}`}
               </button>
               <button type="button" onClick={() => setMode("closed")} className={link}>
