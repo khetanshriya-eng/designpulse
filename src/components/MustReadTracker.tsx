@@ -78,13 +78,13 @@ const snapshot = () => {
  * `relative`). `inline` sits in a row, for list items. Put `read-card` on the
  * card so it dims.
  */
-export function ReadBadge({ url, inline = false }: { url: string; inline?: boolean }) {
+export function ReadBadge({ url, inline = false, className = "" }: { url: string; inline?: boolean; className?: string }) {
   const raw = useSyncExternalStore(subscribe, snapshot, () => "");
   if (!raw || !parse(raw)[url]) return null;
   return (
     <span
       data-read-badge
-      className={`${inline ? "relative shrink-0" : "absolute top-2.5 right-2.5 z-[3]"} inline-flex items-center gap-[5px] px-2 py-[3px] border-2 border-[#1a1340] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_#1a1340] font-pixel text-[11px] font-bold leading-none pointer-events-none whitespace-nowrap`}
+      className={`${inline ? "relative shrink-0" : "absolute top-2.5 right-2.5 z-[3]"} inline-flex items-center gap-[5px] px-2 py-[3px] border-2 border-[#1a1340] bg-[color:var(--color-lime)] text-[#1a1340] shadow-[2px_2px_0_#1a1340] font-pixel text-[11px] font-bold leading-none pointer-events-none whitespace-nowrap ${className}`}
     >
       <PixelTick size={11} color="#1a1340" />
       Read
