@@ -12,7 +12,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/db/client";
 import { sourcePriority, type SourceCategory } from "@/data/sources";
-import { isAiThemed, isPracticalAi } from "@/lib/ai-themed";
+import { isAiThemed, toolTipScore } from "@/lib/ai-themed";
 import {
   rowsToArticles,
   rowToArticle,
@@ -156,18 +156,20 @@ export const getStory = unstable_cache(
 /**
  * "In your tools" (2026-12-23, from the survey: the most common ask was what
  * changed in their tools and how to use it). The newest story from the last
- * 7 days that names a design tool and is a how-to or a change readers can use
- * (isPracticalAi). Null on days with none, and the slot hides.
+ * 7 days that names a design tool and is a how-to (first) or a non-AI change
+ * readers can use (toolTipScore). Null on days with none, and the slot hides.
  */
 export const getToolTip = unstable_cache(
   async (excludeIds: string[] = []): Promise<Article | null> => {
     const pool = await fetchLatestPool(200, excludeIds, 7, "exclude-tech");
+    // How-tos first, then the newest.
     const hit = pool
-      .filter((r) => r.title && isPracticalAi(r.title))
-      .sort((a, b) => Date.parse(b.published_at ?? "") - Date.parse(a.published_at ?? ""))[0];
+      .map((r) => ({ r, score: toolTipScore(r.title ?? "") }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score || Date.parse(b.r.published_at ?? "") - Date.parse(a.r.published_at ?? ""))[0]?.r;
     return hit ? rowToArticle(hit) : null;
   },
-  ["tool-tip-v2"],
+  ["tool-tip-v3"],
   { revalidate: 600, tags: ["content"] }
 );
 

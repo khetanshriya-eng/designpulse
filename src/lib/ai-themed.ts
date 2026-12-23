@@ -36,6 +36,19 @@ export function isPracticalAi(title: string): boolean {
   return TOOL_CHANGE.test(title) && !MODEL_TALK.test(title);
 }
 
+/**
+ * Fit for "In your tools": names a design tool and is practical. How-tos rank
+ * first; a tool change counts only when it isn't AI talk ("New tools replacing
+ * old workflows with AI!" was the first pick, 2026-12-23: the noise readers
+ * asked us to cut). 0 = not a fit.
+ */
+export function toolTipScore(title: string): number {
+  if (!DESIGN_TOOLS.test(title)) return 0;
+  if (HOW_TO.test(title)) return 2;
+  if (TOOL_CHANGE.test(title) && !MODEL_TALK.test(title) && !AI_TERMS.test(title)) return 1;
+  return 0;
+}
+
 /** The design tool a headline names, in its usual spelling ("Figma"), or null. */
 const TOOL_NAMES: Record<string, string> = {
   figjam: "FigJam", indesign: "InDesign", "after effects": "After Effects", protopie: "ProtoPie", webflow: "Webflow",
