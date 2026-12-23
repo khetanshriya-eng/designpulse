@@ -208,7 +208,7 @@ function HorizontalCard({ article }: { article: Article }) {
           <div className="flex items-center gap-3">
             <SourceBadge sourceId={article.sourceId} />
             <CategoryDot category={article.category} />
-            <span className="ml-auto"><ReadBadge url={article.url} inline /></span>
+            <ReadBadge url={article.url} inline className="ml-auto" />
           </div>
           <h3 className="font-title text-[15px] sm:text-[16px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-4">
             {article.title}
