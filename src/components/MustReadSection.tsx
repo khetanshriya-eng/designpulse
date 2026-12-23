@@ -61,7 +61,7 @@ function PrimaryCard({ article }: { article: Article }) {
             {article.summary}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-[11px] text-ink-subtle">
+        <div className="@container flex flex-wrap items-center gap-x-2 gap-y-2 text-[11px] text-ink-subtle">
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
           {readTime && (
