@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePush, BellIcon, formatHour, timeZone, OPEN_ALERT } from "./usePush";
+import { createPortal } from "react-dom";
+import { useModalA11y } from "@/lib/use-modal-a11y";
+import { usePush, BellIcon, formatHour, timeZone, isStandalone, OPEN_ALERT } from "./usePush";
 
 /**
  * "Daily alert" in the purple header. Readers pick the hour it arrives, 6 am
@@ -18,15 +20,21 @@ import { usePush, BellIcon, formatHour, timeZone, OPEN_ALERT } from "./usePush";
  * OPEN_ALERT event. Clarity events: push_tip_shown, push_on, push_off,
  * push_time.
  *
- * Hidden where web push can't work (iPhone tabs, old browsers, no keys).
+ * iPhone (canvas option 7A, 2026-12-24): in a Safari tab iOS can't do web
+ * push, so the bell opens a bottom sheet with the Add to Home Screen steps
+ * (same 30 s tip, "Get it on your phone"). The first time Designator opens
+ * from the Home Screen, the hour grid opens on its own ("You're set up").
+ *
+ * Hidden where web push can't work at all (old browsers, no keys).
  */
 const ACTIVE_KEY = "designator-active-ms";
 const TIP_KEY = "designator-alert-tip-until";
 const INTRO_KEY = "designator-alert-time-intro";
+const INSTALLED_KEY = "designator-installed-intro";
 const TIP_AFTER_MS = 30_000;
 const SNOOZE_MS = 14 * 24 * 3600_000;
 
-type Mode = "closed" | "pick" | "tip" | "intro";
+type Mode = "closed" | "pick" | "tip" | "intro" | "installed";
 
 const ROWS: { label: string; hours: number[] }[] = [
   { label: "Morning", hours: [6, 7, 8, 9, 10, 11] },
@@ -69,13 +77,18 @@ export function NavAlert() {
   const [picked, setPick] = useState<number | null>(null);
   const pick = picked ?? hour;
   const [saved, setSaved] = useState(false);
+  const [steps, setSteps] = useState(false); // iPhone install sheet
+  const iosTab = useRef(false);
+  useEffect(() => {
+    iosTab.current = state === "ios";
+  }, [state]);
   const wrap = useRef<HTMLDivElement>(null);
   // Opening the menu by hand counts as seeing the tip: no coachmark after.
   const seen = useRef(false);
 
   // Tip for readers without the alert: 30 s of visible reading in this tab.
   useEffect(() => {
-    if (state !== "off") return;
+    if (state !== "off" && state !== "ios") return;
     const until = Number(store("local")?.getItem(TIP_KEY) ?? 0);
     if (until > Date.now()) return;
     const ss = store("session");
@@ -107,12 +120,26 @@ export function NavAlert() {
     return () => window.clearTimeout(id);
   }, [state]);
 
+  // First open from the iPhone Home Screen: straight to the hour grid.
+  useEffect(() => {
+    if (state !== "off" || !isStandalone() || store("local")?.getItem(INSTALLED_KEY)) return;
+    const id = window.setTimeout(() => {
+      store("local")?.setItem(INSTALLED_KEY, "seen");
+      seen.current = true;
+      track("push_installed_open");
+      setMode((m) => (m === "closed" ? "installed" : m));
+    }, 1200);
+    return () => window.clearTimeout(id);
+  }, [state]);
+
   // Other surfaces open the hour grid.
   useEffect(() => {
     const open = () => {
       seen.current = true;
       setSaved(false);
-      setMode("pick");
+      // On an iPhone tab the hour grid can't work yet: show the install steps.
+      if (iosTab.current) setSteps(true);
+      else setMode("pick");
     };
     window.addEventListener(OPEN_ALERT, open);
     return () => window.removeEventListener(OPEN_ALERT, open);
@@ -135,6 +162,7 @@ export function NavAlert() {
 
   if (state === "hidden") return null;
   const on = state === "on";
+  const ios = state === "ios";
   const open = mode !== "closed";
   // Anyone opening it after the change has picked or seen the picker.
   const markSeen = () => {
@@ -163,15 +191,26 @@ export function NavAlert() {
     body = (
       <>
         <p className="mb-1.5 font-pixel text-[11px] uppercase tracking-[0.14em] text-[#5b3df5]">✦ New</p>
-        <Title>{intro ? "Pick your alert time" : "Reading every day?"}</Title>
+        <Title>{intro ? "Pick your alert time" : ios ? "Get it on your phone" : "Reading every day?"}</Title>
         <Text>
           {intro
             ? `${formatHour(hour)} not working for you? Choose any hour, morning to night.`
-            : "Get the top story as a notification, at a time that suits you."}
+            : ios
+              ? "A daily alert with the top story, at the hour you pick."
+              : "Get the top story as a notification, at a time that suits you."}
         </Text>
         <div className="flex items-center gap-3.5">
-          <button type="button" onClick={() => setMode("pick")} className={btn}>
-            {intro ? "Pick a time" : "Choose a time"}
+          <button
+            type="button"
+            onClick={() => {
+              if (ios) {
+                setMode("closed");
+                setSteps(true);
+              } else setMode("pick");
+            }}
+            className={btn}
+          >
+            {intro ? "Pick a time" : ios ? "Show me how" : "Choose a time"}
           </button>
           <button type="button" onClick={() => setMode("closed")} className={link}>
             {intro ? `Keep ${formatHour(hour)}` : "Maybe later"}
@@ -182,9 +221,11 @@ export function NavAlert() {
   } else {
     body = (
       <>
-        <Title>{on ? `Alert on · ${formatHour(hour)}` : "When should we ping you?"}</Title>
+        <Title>{on ? `Alert on · ${formatHour(hour)}` : mode === "installed" ? "You're set up" : "When should we ping you?"}</Title>
         <Text>
-          {on
+          {mode === "installed" && !on
+            ? "Pick the hour for your daily alert."
+            : on
             ? saved
               ? `Saved. You'll get it at ${formatHour(hour)}.`
               : "Tap another hour to change it."
@@ -266,6 +307,11 @@ export function NavAlert() {
         onClick={() => {
           if (!open) markSeen();
           setSaved(false);
+          if (ios) {
+            setMode("closed");
+            setSteps(true);
+            return;
+          }
           setMode(open ? "closed" : "pick");
         }}
         aria-expanded={open}
@@ -286,7 +332,7 @@ export function NavAlert() {
         <div
           role="dialog"
           aria-label={on ? "Alert time" : "Daily alert"}
-          className={`absolute right-0 top-full mt-3 z-50 ${mode === "pick" && state !== "blocked" ? "w-[400px]" : "w-[320px]"} max-w-[calc(100vw-24px)] [animation:slideUp_0.2s_ease]`}
+          className={`absolute right-0 top-full mt-3 z-50 ${(mode === "pick" || mode === "installed") && state !== "blocked" ? "w-[400px]" : "w-[320px]"} max-w-[calc(100vw-24px)] [animation:slideUp_0.2s_ease]`}
         >
           <span
             aria-hidden
@@ -295,6 +341,76 @@ export function NavAlert() {
           <div className="bg-[#fffdf7] border-[3px] border-[#1a1340] shadow-[6px_6px_0_#1a1340] p-[18px] text-left">{body}</div>
         </div>
       )}
+      {steps && createPortal(<IosSteps onClose={() => setSteps(false)} />, document.body)}
+    </div>
+  );
+}
+
+const SHARE_ICON = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7cf6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M12 3v12" />
+    <path d="M8 7l4-4 4 4" />
+    <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+  </svg>
+);
+const ADD_ICON = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a1340" strokeWidth="2" strokeLinecap="round" aria-hidden>
+    <rect x="3" y="3" width="18" height="18" rx="4" />
+    <path d="M12 8v8M8 12h8" />
+  </svg>
+);
+
+/** iPhone: how to add Designator to the Home Screen to get the alert. */
+function IosSteps({ onClose }: { onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useModalA11y(true, panel, onClose);
+  useEffect(() => track("push_ios_steps"), []);
+  const steps: { text: React.ReactNode; icon?: React.ReactNode }[] = [
+    { text: <>Tap <b>Share</b> in Safari&apos;s toolbar</>, icon: SHARE_ICON },
+    { text: <>Choose <b>Add to Home Screen</b>, then <b>Add</b></>, icon: ADD_ICON },
+    { text: <>Open <b>Designator</b> from your Home Screen and pick your hour</> },
+  ];
+  return (
+    <div className="fixed inset-0 z-[120]">
+      <div className="absolute inset-0 bg-[rgba(26,19,64,0.45)]" onClick={onClose} aria-hidden />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ios-steps-title"
+        className="absolute inset-x-0 bottom-0 bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] [animation:slideUp_0.2s_ease]"
+      >
+        <div aria-hidden className="mx-auto mb-3 h-1 w-10 bg-[#cfc6b6]" />
+        <p id="ios-steps-title" className="font-pixel font-bold text-[19px] leading-tight">
+          Alerts on your iPhone
+        </p>
+        <p className="mt-1.5 mb-2 text-[13px] leading-[1.5] text-[#5c5470]">
+          iPhones only allow alerts from apps on the Home Screen. It takes 20 seconds.
+        </p>
+        <ol>
+          {steps.map((s, i) => (
+            <li key={i} className="flex items-center gap-3 py-2.5 border-b border-dashed border-[#cfc6b6]">
+              <span className="w-7 h-7 shrink-0 inline-flex items-center justify-center bg-[color:var(--color-lime)] border-2 border-[#1a1340] font-pixel font-bold text-[14px]">
+                {i + 1}
+              </span>
+              <span className="flex-1 text-[13px] leading-snug">{s.text}</span>
+              {s.icon}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-10 px-4 font-pixel font-bold text-[14px] text-[#1a1340] bg-[color:var(--color-lime)] border-[3px] border-[#1a1340] shadow-[3px_3px_0_#1a1340]"
+          >
+            Got it
+          </button>
+          <button type="button" onClick={onClose} className="text-[13px] text-[#5c5470] underline underline-offset-2">
+            Not now
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

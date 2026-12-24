@@ -172,7 +172,7 @@ function CaughtUp({ onClose }: { onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   const { state } = usePush();
   useModalA11y(true, panel, onClose);
-  const showAlert = state === "off" || state === "busy";
+  const showAlert = state === "off" || state === "busy" || state === "ios";
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
