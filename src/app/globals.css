@@ -483,6 +483,14 @@ html[data-theme="dark"] .surface-card {
 }
 
 /* Share toast (desktop top-right / mobile bottom-center): subtle rise + fade. */
+/* Pixelify Sans draws its "fi" ligature like an "A" ("NotiAcations",
+   "Figma Ales"), so pixel text never uses ligatures (2026-12-24). Jersey 10
+   too, to be safe. Plain classes win over the font's default. */
+.font-pixel,
+.font-heading {
+  font-variant-ligatures: none;
+}
+
 /* Caught-up popup confetti (MustReadTracker). */
 @keyframes confetti-fall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
