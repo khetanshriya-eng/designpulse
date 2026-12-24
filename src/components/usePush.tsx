@@ -12,7 +12,12 @@ import { useEffect, useState } from "react";
  * apps). The service worker is registered on the first turn-on, not on page
  * load. Clarity events: push_on / push_off.
  */
-export type PushState = "hidden" | "off" | "busy" | "on" | "blocked";
+/**
+ * "ios": an iPhone/iPad Safari tab. iOS only allows web push from a site added
+ * to the Home Screen (16.4+), so the header shows install steps instead
+ * (canvas option 7A, 2026-12-24).
+ */
+export type PushState = "hidden" | "ios" | "off" | "busy" | "on" | "blocked";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 const CHANGED = "designator-push-changed";
@@ -45,12 +50,26 @@ function storedHour(): number {
   }
 }
 
+function isIos(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+}
+
+/** Running as the installed Home Screen app. */
+export function isStandalone(): boolean {
+  try {
+    return (
+      matchMedia("(display-mode: standalone)").matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true
+    );
+  } catch {
+    return false;
+  }
+}
+
 function supported(): boolean {
   if (!VAPID) return false;
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return false;
-  const ios =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  return !ios || matchMedia("(display-mode: standalone)").matches;
+  return !isIos() || isStandalone();
 }
 
 function toKey(base64: string): Uint8Array<ArrayBuffer> {
@@ -80,7 +99,8 @@ async function save(method: "POST" | "DELETE", sub: PushSubscription, hour?: num
 }
 
 async function current(): Promise<PushState> {
-  if (!supported()) return "hidden";
+  // iPhone Safari tab (not the installed app): offer the install steps.
+  if (!supported()) return VAPID && isIos() && !isStandalone() ? "ios" : "hidden";
   if (Notification.permission === "denied") return "blocked";
   const reg = await navigator.serviceWorker.getRegistration("/").catch(() => undefined);
   const sub = await reg?.pushManager.getSubscription().catch(() => null);
