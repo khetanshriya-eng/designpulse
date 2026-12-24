@@ -483,6 +483,14 @@ html[data-theme="dark"] .surface-card {
 }
 
 /* Share toast (desktop top-right / mobile bottom-center): subtle rise + fade. */
+/* Pixelify Sans draws its "fi" ligature like an "A" ("NotiAcations",
+   "Figma Ales"), so no text on the site uses ligatures (2026-12-24). Set on
+   html so it inherits everywhere: classes, bare h1-h6, portals. Space Mono
+   has none worth keeping. */
+html {
+  font-variant-ligatures: none;
+}
+
 /* Caught-up popup confetti (MustReadTracker). */
 @keyframes confetti-fall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
@@ -512,6 +520,20 @@ html[data-theme="dark"] .surface-card {
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
+}
+
+/* Alert bottom sheets (NavAlert): slide up from the edge like native sheets,
+   slide back down on close. The scrim fades. Uses transform, so it composes
+   with Tailwind's translate-x centring on tablets (2026-12-24). */
+.sheet-in { animation: sheet-in 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.sheet-out { animation: sheet-out 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
+.scrim-in { animation: scrim-in 0.32s ease both; }
+.scrim-out { animation: scrim-in 0.22s ease reverse both; }
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in, .sheet-out, .scrim-in, .scrim-out { animation-duration: 1ms; }
 }
 
 /* iOS Safari: a fixed strip that keeps the status-bar / notch region filled

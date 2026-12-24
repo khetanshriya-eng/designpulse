@@ -44,6 +44,8 @@ const ROWS: { label: string; hours: number[] }[] = [
 
 /** Phones get bottom sheets; the header dropdown overflowed narrow screens (2026-12-24). */
 const PHONE_QUERY = "(max-width: 639px)";
+/** Matches .sheet-out in globals.css. */
+const SHEET_OUT_MS = 220;
 function subscribePhone(cb: () => void) {
   const m = window.matchMedia(PHONE_QUERY);
   m.addEventListener("change", cb);
@@ -87,6 +89,10 @@ export function NavAlert() {
   const pick = picked ?? hour;
   const [saved, setSaved] = useState(false);
   const [steps, setSteps] = useState(false); // iPhone install sheet
+  const [stepsOut, setStepsOut] = useState(false); // install sheet sliding down
+  // Phone sheets slide down on close: keep the last menu on screen for 220 ms.
+  const [exitMode, setExitMode] = useState<Mode>("closed");
+  const [prevMode, setPrevMode] = useState<Mode>(mode);
   const phone = useSyncExternalStore(subscribePhone, phoneSnapshot, () => false);
   const iosTab = useRef(false);
   useEffect(() => {
@@ -172,10 +178,25 @@ export function NavAlert() {
     };
   }, [mode, phone]);
 
+  if (mode !== prevMode) {
+    setPrevMode(mode);
+    setExitMode(mode === "closed" ? prevMode : "closed");
+  }
+  useEffect(() => {
+    if (exitMode === "closed") return;
+    const t = window.setTimeout(() => setExitMode("closed"), SHEET_OUT_MS);
+    return () => window.clearTimeout(t);
+  }, [exitMode]);
   if (state === "hidden") return null;
   const on = state === "on";
   const ios = state === "ios";
   const open = mode !== "closed";
+  const viewMode = open ? mode : exitMode;
+  const closeSteps = () => {
+    setSteps(false);
+    setStepsOut(true);
+    window.setTimeout(() => setStepsOut(false), SHEET_OUT_MS);
+  };
   // Anyone opening it after the change has picked or seen the picker.
   const markSeen = () => {
     seen.current = true;
@@ -198,8 +219,8 @@ export function NavAlert() {
         </button>
       </>
     );
-  } else if (mode === "tip" || mode === "intro") {
-    const intro = mode === "intro";
+  } else if (viewMode === "tip" || viewMode === "intro") {
+    const intro = viewMode === "intro";
     body = (
       <>
         <p className="mb-1.5 font-pixel text-[11px] uppercase tracking-[0.14em] text-[#5b3df5]">✦ New</p>
@@ -233,9 +254,9 @@ export function NavAlert() {
   } else {
     body = (
       <>
-        <Title>{on ? `Alert on · ${formatHour(hour)}` : mode === "installed" ? "You're set up" : "When should we ping you?"}</Title>
+        <Title>{on ? `Alert on · ${formatHour(hour)}` : viewMode === "installed" ? "You're set up" : "When should we ping you?"}</Title>
         <Text>
-          {mode === "installed" && !on
+          {viewMode === "installed" && !on
             ? "Pick the hour for your daily alert."
             : on
             ? saved
@@ -329,15 +350,21 @@ export function NavAlert() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={on ? `Daily alert on at ${formatHour(hour)}` : "Get a daily alert"}
-        className={`inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 font-label text-[14px] border-2 whitespace-nowrap transition-colors ${
+        className={`relative inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 font-label text-[14px] border-2 whitespace-nowrap transition-colors ${
           on
-            ? "border-transparent opacity-80 hover:opacity-100"
+            ? "border-transparent sm:opacity-80 hover:opacity-100"
             : "border-[color:var(--color-lime)] text-[color:var(--color-lime)] hover:bg-[color:var(--color-lime)] hover:text-[#1a1340]"
         }`}
       >
-        <BellIcon size={14} />
+        <BellIcon size={20} className="sm:w-[14px] sm:h-[14px]" />
         <span className="hidden sm:inline">{on ? `Alert · ${formatHour(hour)}` : "Daily alert"}</span>
-        {on && <span aria-hidden className="w-[7px] h-[7px] bg-[color:var(--color-lime)]" />}
+        {on && (
+          // Phones: a badge on the bell's corner. Wider screens: after the label.
+          <span
+            aria-hidden
+            className="absolute top-[4px] right-[6px] sm:static w-[7px] h-[7px] bg-[color:var(--color-lime)] shadow-[0_0_0_2px_var(--nav-bg)] sm:shadow-none"
+          />
+        )}
       </button>
 
       {open && !phone && (
@@ -353,15 +380,15 @@ export function NavAlert() {
           <div className="bg-[#fffdf7] border-[3px] border-[#1a1340] shadow-[6px_6px_0_#1a1340] p-[18px] text-left">{body}</div>
         </div>
       )}
-      {open &&
+      {(open || exitMode !== "closed") &&
         phone &&
         createPortal(
-          <PhoneSheet label={on ? "Alert time" : "Daily alert"} onClose={() => setMode("closed")}>
+          <PhoneSheet label={on ? "Alert time" : "Daily alert"} leaving={!open} onClose={() => setMode("closed")}>
             {body}
           </PhoneSheet>,
           document.body
         )}
-      {steps && createPortal(<IosSteps onClose={() => setSteps(false)} />, document.body)}
+      {(steps || stepsOut) && createPortal(<IosSteps leaving={!steps} onClose={closeSteps} />, document.body)}
     </div>
   );
 }
@@ -381,18 +408,28 @@ const ADD_ICON = (
 );
 
 /** The alert menu as a bottom sheet on phones (same look as IosSteps). */
-function PhoneSheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+function PhoneSheet({
+  label,
+  leaving,
+  onClose,
+  children,
+}: {
+  label: string;
+  leaving: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   const panel = useRef<HTMLDivElement>(null);
-  useModalA11y(true, panel, onClose);
+  useModalA11y(!leaving, panel, onClose);
   return (
-    <div className="fixed inset-0 z-[120]">
-      <div className="absolute inset-0 bg-[rgba(26,19,64,0.45)]" onClick={onClose} aria-hidden />
+    <div className={`fixed inset-0 z-[120] ${leaving ? "pointer-events-none" : ""}`}>
+      <div className={`absolute inset-0 bg-[rgba(26,19,64,0.45)] ${leaving ? "scrim-out" : "scrim-in"}`} onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="absolute inset-x-0 bottom-0 bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-left [animation:slideUp_0.2s_ease]"
+        className={`absolute inset-x-0 bottom-0 bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-left ${leaving ? "sheet-out" : "sheet-in"}`}
       >
         <div aria-hidden className="mx-auto mb-3 h-1 w-10 bg-[#cfc6b6]" />
         {children}
@@ -402,9 +439,9 @@ function PhoneSheet({ label, onClose, children }: { label: string; onClose: () =
 }
 
 /** iPhone: how to add Designator to the Home Screen to get the alert. */
-function IosSteps({ onClose }: { onClose: () => void }) {
+function IosSteps({ leaving, onClose }: { leaving: boolean; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
-  useModalA11y(true, panel, onClose);
+  useModalA11y(!leaving, panel, onClose);
   useEffect(() => track("push_ios_steps"), []);
   const steps: { text: React.ReactNode; icon?: React.ReactNode }[] = [
     { text: <>Tap <b>Share</b> in Safari&apos;s toolbar</>, icon: SHARE_ICON },
@@ -412,14 +449,14 @@ function IosSteps({ onClose }: { onClose: () => void }) {
     { text: <>Open <b>Designator</b> from your Home Screen and pick your hour</> },
   ];
   return (
-    <div className="fixed inset-0 z-[120]">
-      <div className="absolute inset-0 bg-[rgba(26,19,64,0.45)]" onClick={onClose} aria-hidden />
+    <div className={`fixed inset-0 z-[120] ${leaving ? "pointer-events-none" : ""}`}>
+      <div className={`absolute inset-0 bg-[rgba(26,19,64,0.45)] ${leaving ? "scrim-out" : "scrim-in"}`} onClick={onClose} aria-hidden />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ios-steps-title"
-        className="absolute inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[480px] sm:border-x-[3px] bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] [animation:slideUp_0.2s_ease]"
+        className={`absolute inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[480px] sm:border-x-[3px] bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] ${leaving ? "sheet-out" : "sheet-in"}`}
       >
         <div aria-hidden className="mx-auto mb-3 h-1 w-10 bg-[#cfc6b6]" />
         <p id="ios-steps-title" className="font-pixel font-bold text-[19px] leading-tight">
