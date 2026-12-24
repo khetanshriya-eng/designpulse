@@ -67,3 +67,27 @@ export function confirmUrl(email: string): string {
   const e = normalize(email);
   return `${SITE}/api/confirm?e=${encodeURIComponent(e)}&t=${confirmToken(e)}`;
 }
+
+/**
+ * Daily/weekly switch links (2026-12-24). Same secret, own purpose prefix, so
+ * a switch token can't unsubscribe or confirm.
+ */
+export type Frequency = "daily" | "weekly";
+export function frequencyToken(email: string, f: Frequency): string {
+  return createHmac("sha256", secret())
+    .update(`freq:${f}:${normalize(email)}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function verifyFrequencyToken(email: string, f: Frequency, token: string): boolean {
+  if (!secret() || !token) return false;
+  const a = Buffer.from(token);
+  const b = Buffer.from(frequencyToken(email, f));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function frequencyUrl(email: string, f: Frequency): string {
+  const e = normalize(email);
+  return `${SITE}/api/frequency?e=${encodeURIComponent(e)}&f=${f}&t=${frequencyToken(e, f)}`;
+}

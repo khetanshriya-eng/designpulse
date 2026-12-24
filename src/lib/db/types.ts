@@ -95,6 +95,8 @@ export type SubscriberRow = {
   unsub_reason: string | null;
   /** Consecutive transient bounces (migration 0005); reset on delivery. */
   soft_bounces: number;
+  /** Daily email or the Saturday weekly (migration 0016). */
+  frequency: "daily" | "weekly";
 };
 
 export type DigestLogRow = {
@@ -183,10 +185,16 @@ export type Database = {
           }
         ];
       };
+      weekly_digest_log: {
+        Row: DigestLogRow;
+        Insert: Partial<DigestLogRow> & { send_date: string };
+        Update: Partial<DigestLogRow>;
+        Relationships: [];
+      };
       subscribers: {
         Row: SubscriberRow;
         Insert: Partial<
-          Pick<SubscriberRow, "status" | "source" | "created_at" | "unsubscribed_at" | "resubscribed_at" | "unsub_reason">
+          Pick<SubscriberRow, "status" | "source" | "created_at" | "unsubscribed_at" | "resubscribed_at" | "unsub_reason" | "frequency">
         > & { email: string };
         Update: Partial<SubscriberRow>;
         Relationships: [];

@@ -19,6 +19,15 @@ export function useSubscribe() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    return send("daily");
+  }
+
+  /** 9D: "or get one email a week" under the button signs up for the weekly. */
+  async function submitWeekly() {
+    return send("weekly");
+  }
+
+  async function send(frequency: "daily" | "weekly") {
     if (status === "loading") return;
     // Forms use noValidate, so the empty case gets our own words instead of
     // the browser's tooltip (which Clarity recorded as a dead click).
@@ -33,7 +42,7 @@ export function useSubscribe() {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, website }),
+        body: JSON.stringify({ email, website, frequency }),
       });
       const data = (await res.json()) as { message?: string; error?: string };
       if (res.ok && data.message) {
@@ -54,5 +63,5 @@ export function useSubscribe() {
     }
   }
 
-  return { email, setEmail, website, setWebsite, status, message, submit };
+  return { email, setEmail, website, setWebsite, status, message, submit, submitWeekly };
 }
