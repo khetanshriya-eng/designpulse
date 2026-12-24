@@ -6,6 +6,7 @@ import { SourceBadge } from "./SourceBadge";
 import { CategoryDot } from "./CategoryDot";
 import { ArticleImage } from "./ArticleImage";
 import { StoryShare } from "./StoryShare";
+import { AlsoOn } from "./AlsoOn";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 
 export function HeroCard({
@@ -71,6 +72,7 @@ export function HeroCard({
               <StoryShare title={article.title} id={article.id} />
             </span>
           </div>
+          <AlsoOn items={article.alsoOn} className="mt-4" />
         </div>
       </div>
       <Link

@@ -12,11 +12,12 @@ import { SiteIntro } from "@/components/SiteIntro";
 import { isAiThemed } from "@/lib/ai-themed";
 import { hasRealImage } from "@/lib/article-image";
 import { SectionHeader } from "@/components/SectionHeader";
-import { getByCategory, getEdition, getLatest, getToolTip } from "@/lib/data/queries";
+import { getByCategory, getEdition, getHowTheyDidIt, getLatest, getRepeats, getToolTip } from "@/lib/data/queries";
+import { HowTheyDidIt } from "@/components/HowTheyDidIt";
 import { ToolTip } from "@/components/ToolTip";
 import { MustReadTracker } from "@/components/MustReadTracker";
 import { SOURCES, type SourceCategory } from "@/data/sources";
-import type { Article } from "@/data/articles";
+import type { Article, AlsoOn } from "@/data/articles";
 
 // ISR: render statically and revalidate every 10 min so Vercel's CDN serves
 // cached HTML (theme is resolved client-side, so no per-request work needed).
@@ -39,8 +40,18 @@ function hoursAgo(h: number): number {
 }
 
 export default async function Home() {
-  const edition = await getEdition();
-  if (!edition) return <EmptyState reason="No edition has been curated yet." />;
+  const [rawEdition, repeats] = await Promise.all([getEdition(), getRepeats().catch((): Record<string, AlsoOn[]> => ({}))]);
+  if (!rawEdition) return <EmptyState reason="No edition has been curated yet." />;
+  // Repeat stories (8A): a story shows once, the other sources as "Also on".
+  // Whichever version reaches the page first is the card; its mates are
+  // marked seen so they never get a card of their own.
+  const withAlsoOn = (a: Article): Article => (repeats[a.id] ? { ...a, alsoOn: repeats[a.id] } : a);
+  const edition = {
+    ...rawEdition,
+    hero: rawEdition.hero && withAlsoOn(rawEdition.hero),
+    editorsPick: rawEdition.editorsPick && withAlsoOn(rawEdition.editorsPick),
+    mustReads: rawEdition.mustReads.map(withAlsoOn),
+  };
 
   const heroId = edition.hero?.id;
   const pickId = edition.editorsPick?.id;
@@ -63,6 +74,7 @@ export default async function Home() {
     productPool,
     podcastPool,
     toolTip,
+    howPicks,
   ] = await Promise.all([
     getLatest(6, excludeFromLatest),
     getByCategory("ai-tools", 12, excludeFromLatest),
@@ -74,12 +86,26 @@ export default async function Home() {
     getByCategory("product", 6, excludeFromLatest),
     getByCategory("podcasts", 6, excludeFromLatest),
     getToolTip(excludeFromLatest),
+    getHowTheyDidIt(excludeFromLatest).catch(() => ({ caseStudy: null, interview: null })),
   ]);
 
   const WEEK = 168; // hours
   const FORTNIGHT = 336; // podcasts publish less often
   const seen = new Set<string>(excludeFromLatest);
-  if (toolTip) seen.add(toolTip.id); // shown under the top story, not again below
+  const claim = (id: string) => {
+    seen.add(id);
+    for (const m of repeats[id] ?? []) seen.add(m.id);
+  };
+  excludeFromLatest.forEach(claim);
+  if (toolTip) claim(toolTip.id); // shown under the top story, not again below
+  // Case study + interview (10A) are claimed before the sections hand out
+  // stories, so neither shows twice; a pick already on the page is dropped.
+  const howOne = (a: Article | null) => {
+    if (!a || seen.has(a.id)) return null;
+    claim(a.id);
+    return withAlsoOn(a);
+  };
+  const how = { caseStudy: howOne(howPicks.caseStudy), interview: howOne(howPicks.interview) };
   // `maxAi` caps AI-themed headlines in a section (the AI & Tools section
   // passes no cap). `maxAgeH` drops stale items: sections promise fresh news,
   // and a 17-day-old story sat in AI & Tools on 2026-11-26.
@@ -98,8 +124,8 @@ export default async function Home() {
       const aiThemed = isAiThemed(a.title);
       if (aiThemed && ai >= maxAi) continue;
       if (aiThemed) ai++;
-      seen.add(a.id);
-      out.push(a);
+      claim(a.id);
+      out.push(withAlsoOn(a));
     }
     return out;
   };
@@ -189,6 +215,9 @@ export default async function Home() {
           <MustReadTracker date={edition.date} urls={edition.mustReads.slice(0, 5).map((a) => a.url)} />
         </section>
       )}
+
+      {/* How they did it: today's case study + the latest interview (10A). */}
+      <HowTheyDidIt caseStudy={how.caseStudy} interview={how.interview} />
 
       {/* Editor's pick */}
       {edition.editorsPick && (

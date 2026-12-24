@@ -68,3 +68,27 @@ export function isAiThemed(title: string): boolean {
 export function isShortClip(url: string): boolean {
   return /youtube\.com\/shorts\//i.test(url);
 }
+
+/**
+ * "How they did it" (2026-12-24, canvas 10A). A case study: a real project
+ * written up (brand identities, redesigns, "how we built"). Survey: a quarter
+ * of readers asked for real cases of how someone solved a problem.
+ */
+const CASE_STUDY =
+  /\bcase study\b|\bbrand identity\b|\bidentity (for|by)\b|\brebrand|\bredesign(ed)?\b|\breimagined\b|\bhow we (built|brought|designed|made|redesigned|rebuilt)\b|\bbehind the (design|scenes)\b/i;
+export function isCaseStudy(title: string): boolean {
+  return CASE_STUDY.test(title) && !isAiThemed(title);
+}
+export function caseStudyKind(title: string): "Brand" | "UX" | null {
+  if (/\bbrand|identity|packaging|typography|logo\b/i.test(title)) return "Brand";
+  if (/\bux\b|\bui\b|app|website|product|redesign/i.test(title)) return "UX";
+  return null;
+}
+
+/** Designer interview sources; titles look like "Name Surname - topic". */
+export const INTERVIEW_SOURCES = new Set(["yt-ridd", "designmatters", "designdetails"]);
+export function isInterview(sourceSlug: string, title: string): boolean {
+  if (!INTERVIEW_SOURCES.has(sourceSlug)) return false;
+  if (/^dive radio\b/i.test(title)) return false;
+  return /^[A-Z][\w.'’-]+(?: [A-Z][\w.'’-]+){1,2}\s*[-–—:|]\s/.test(title) || /\binterview|conversation with\b/i.test(title);
+}

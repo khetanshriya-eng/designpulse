@@ -7,6 +7,7 @@ import { PixelCard } from "./PixelCard";
 import { ReadBadge } from "./MustReadTracker";
 import { PixelMosaic } from "./PixelMosaic";
 import { StoryShare } from "./StoryShare";
+import { AlsoOn, alsoOnText } from "./AlsoOn";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
 import { hasRealImage } from "@/lib/article-image";
 import { CATEGORY_META } from "@/data/sources";
@@ -53,6 +54,9 @@ function ListCard({ article }: { article: Article }) {
           </span>
           <ReadBadge url={article.url} inline />
         </div>
+        {alsoOnText(article.alsoOn) && (
+          <p className="mt-1 text-[11px] text-ink-subtle truncate">{alsoOnText(article.alsoOn)}</p>
+        )}
       </div>
     </Link>
   );
@@ -113,6 +117,7 @@ function DefaultCard({ article }: { article: Article }) {
           </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
+        <AlsoOn items={article.alsoOn} />
       </div>
     </PixelCard>
   );
@@ -149,6 +154,7 @@ function TextLedCard({ article, readTime, compactSummary = false }: { article: A
           </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
+        <AlsoOn items={article.alsoOn} />
       </div>
     </PixelCard>
   );
@@ -184,6 +190,7 @@ function MediumCard({ article }: { article: Article }) {
           </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
+        <AlsoOn items={article.alsoOn} />
       </div>
     </PixelCard>
   );
