@@ -484,10 +484,10 @@ html[data-theme="dark"] .surface-card {
 
 /* Share toast (desktop top-right / mobile bottom-center): subtle rise + fade. */
 /* Pixelify Sans draws its "fi" ligature like an "A" ("NotiAcations",
-   "Figma Ales"), so pixel text never uses ligatures (2026-12-24). Jersey 10
-   too, to be safe. Plain classes win over the font's default. */
-.font-pixel,
-.font-heading {
+   "Figma Ales"), so no text on the site uses ligatures (2026-12-24). Set on
+   html so it inherits everywhere: classes, bare h1-h6, portals. Space Mono
+   has none worth keeping. */
+html {
   font-variant-ligatures: none;
 }
 
