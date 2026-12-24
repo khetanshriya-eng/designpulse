@@ -26,7 +26,7 @@ import { runFetch } from "@/lib/pipeline/fetch";
 import { runSummarize } from "@/lib/pipeline/summarize";
 import { runCurate } from "@/lib/pipeline/curate";
 import { runThumbs } from "@/lib/thumbs";
-import { runSendDigest } from "@/lib/newsletter";
+import { isWeeklyDay, runSendDigest, runSendWeekly } from "@/lib/newsletter";
 import { logger } from "@/lib/logger";
 import { sendAdminAlert } from "@/lib/notify";
 import { checkCronAuth } from "@/lib/cron-auth";
@@ -111,6 +111,24 @@ async function handle(req: NextRequest) {
       log.error("digest step crashed", { error });
       failures.push({ step: "digest", error });
       await run.end("digest", "failed", error);
+    }
+  }
+
+  // Saturdays: the weekly email for readers who chose it (9D + 9F). Right
+  // after the daily; exactly once per Saturday (weekly_digest_log).
+  if (withDigest && isWeeklyDay()) {
+    await run.begin("weekly");
+    try {
+      const result = await runSendWeekly({ log: logger("cron.pipeline.weekly") });
+      out.weekly = result;
+      const fine = result.sent || ["already sent today", "no subscribers"].includes(result.reason ?? "");
+      await run.end("weekly", fine ? "ok" : "failed", result.reason ?? (result.sent ? "sent" : undefined));
+      if (!fine) failures.push({ step: "weekly", error: result.reason ?? "not sent" });
+    } catch (err) {
+      const error = (err as Error).message;
+      out.weekly = { error };
+      failures.push({ step: "weekly", error });
+      await run.end("weekly", "failed", error);
     }
   }
 

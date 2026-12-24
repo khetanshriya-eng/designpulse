@@ -19,7 +19,7 @@ import { SignupNudge } from "./SignupNudge";
  * html[data-subscribed] and globals.css hides .site-intro.
  */
 export function SiteIntro() {
-  const { email, setEmail, website, setWebsite, status, message, submit } =
+  const { email, setEmail, website, setWebsite, status, message, submit, submitWeekly } =
     useSubscribe();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -98,6 +98,21 @@ export function SiteIntro() {
                 {message}
               </p>
             )}
+            {/* 9D (2026-12-24): weekly is one quiet click, not a step. */}
+            <p className="mt-2.5 text-[13px] leading-normal text-ink-subtle">
+              or{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!email.trim()) inputRef.current?.focus();
+                  void submitWeekly();
+                }}
+                disabled={status === "loading"}
+                className="underline underline-offset-2 text-accent hover:text-ink disabled:opacity-60"
+              >
+                get one email a week
+              </button>
+            </p>
           </div>
         )}
       </div>

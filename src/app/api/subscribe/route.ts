@@ -67,7 +67,7 @@ function validEmail(email: string): boolean {
  * like one family. Best-effort: logs on failure, never throws into the signup
  * response.
  */
-async function sendConfirmEmail(email: string, returning = false): Promise<boolean> {
+async function sendConfirmEmail(email: string, returning = false, weekly = false): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     log.warn("confirm email skipped — no RESEND_API_KEY");
@@ -78,6 +78,7 @@ async function sendConfirmEmail(email: string, returning = false): Promise<boole
   const { subject, html, text } = renderWelcomeEmail({
     returning,
     confirmUrl: confirmUrl(email),
+    weekly,
   });
 
   try {
@@ -103,7 +104,7 @@ async function sendConfirmEmail(email: string, returning = false): Promise<boole
 }
 
 export async function POST(req: NextRequest) {
-  let body: { email?: string; website?: string };
+  let body: { email?: string; website?: string; frequency?: string };
   try {
     body = await req.json();
   } catch {
@@ -117,6 +118,8 @@ export async function POST(req: NextRequest) {
   }
 
   const email = String(body.email ?? "").trim().toLowerCase();
+  // 9D: "or get one email a week" under the signup button.
+  const frequency = body.frequency === "weekly" ? "weekly" : "daily";
   if (!validEmail(email)) {
     return Response.json(
       { error: "Please enter a valid email address." },
@@ -169,22 +172,28 @@ export async function POST(req: NextRequest) {
     // and get a fresh confirm link. Nothing is sent to the address again until
     // its owner opens that link.
     const returning = existing?.status === "unsubscribed";
+    // Writes carry the chosen frequency; before migration 0016 the column
+    // doesn't exist, so retry without it rather than lose the signup.
+    const withFreq = async <T extends { error: { message: string } | null }>(
+      write: (extra: { frequency?: "daily" | "weekly" }) => PromiseLike<T>
+    ) => {
+      const res = await write({ frequency });
+      return res.error && /frequency/.test(res.error.message) ? write({}) : res;
+    };
     if (existing) {
-      if (existing.status !== "pending") {
-        const { error } = await sb
-          .from("subscribers")
-          .update({ status: "pending", unsub_reason: null })
-          .eq("email", email);
-        if (error) throw error;
-      }
+      // A pending signup can still change its mind about daily vs weekly.
+      const { error } = await withFreq((extra) =>
+        sb.from("subscribers").update({ status: "pending", unsub_reason: null, ...extra }).eq("email", email)
+      );
+      if (error) throw error;
     } else {
-      const { error } = await sb
-        .from("subscribers")
-        .insert({ email, status: "pending", source: "form" });
+      const { error } = await withFreq((extra) =>
+        sb.from("subscribers").insert({ email, status: "pending", source: "form", ...extra })
+      );
       if (error) throw error;
     }
 
-    if (!(await sendConfirmEmail(email, returning))) {
+    if (!(await sendConfirmEmail(email, returning, frequency === "weekly"))) {
       return Response.json(
         { error: "We couldn't send the confirmation email. Try again in a moment." },
         { status: 502 }
@@ -192,7 +201,10 @@ export async function POST(req: NextRequest) {
     }
     return Response.json({
       success: true,
-      message: "Almost there. Check your inbox and tap the link to confirm.",
+      message:
+        frequency === "weekly"
+          ? "Almost there. Confirm in your inbox; the weekly lands on Saturdays."
+          : "Almost there. Check your inbox and tap the link to confirm.",
     });
   } catch (err) {
     // Never tell the user they subscribed if the write failed. Log + alert so

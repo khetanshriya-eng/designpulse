@@ -21,7 +21,7 @@ const CYAN = "#00e5ff";
 const HOT = "#ff4fd8";
 
 export function NewsletterCTA() {
-  const { email, setEmail, website, setWebsite, status, message, submit } =
+  const { email, setEmail, website, setWebsite, status, message, submit, submitWeekly } =
     useSubscribe();
 
   return (
@@ -118,7 +118,16 @@ export function NewsletterCTA() {
                 </p>
               ) : (
                 <p className="mt-3 font-label text-[11px] uppercase tracking-[0.08em] text-ink-subtle">
-                  Free · One email a day · Unsubscribe in one click
+                  Free · One email a day, or{" "}
+                  <button
+                    type="button"
+                    onClick={() => void submitWeekly()}
+                    disabled={status === "loading"}
+                    className="uppercase tracking-[0.08em] underline underline-offset-2 text-accent hover:text-ink disabled:opacity-60"
+                  >
+                    one a week
+                  </button>{" "}
+                  · Unsubscribe in one click
                 </p>
               )}
             </div>

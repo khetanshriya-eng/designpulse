@@ -19,17 +19,19 @@ import { sourcePriority, CATEGORY_META, MOSAIC_SOURCE_SLUGS, SOURCES, type Sourc
 import { isAiThemed, isShortClip } from "@/lib/ai-themed";
 import { getEditionName } from "@/lib/editionName";
 import { isOffBrand } from "@/lib/content/filter";
-import { unsubscribeUrl } from "@/lib/unsubscribe";
+import { frequencyUrl, unsubscribeUrl, type Frequency } from "@/lib/unsubscribe";
 import { safeHttpUrl } from "@/lib/url";
 import { logger, type Logger } from "@/lib/logger";
 import { SITE_URL } from "@/lib/site";
-import { istToday } from "@/lib/ist";
+import { IST_OFFSET_MS, istToday } from "@/lib/ist";
 import { sendAdminAlert } from "@/lib/notify";
 
 const SITE = SITE_URL;
 
 /** Swapped for a per-recipient HMAC unsubscribe link at send time. */
 const UNSUB_PLACEHOLDER = "%%UNSUBSCRIBE_URL%%";
+/** Swapped for a per-recipient signed daily/weekly switch link. */
+const FREQ_PLACEHOLDER = "%%FREQUENCY_URL%%";
 
 const DIGEST_TARGET = 7; // aim for this many stories
 const DIGEST_MIN = 5; // below this we log a warning (but still send)
@@ -87,10 +89,19 @@ const PASSES = [
   { hours: 48, maxTier: 9, maxPerCat: 3, maxPerSource: 3, requireSummary: false },
 ] as const;
 
+/** Weekly email (2026-12-24): the week's best 7, summarized stories only. */
+const WEEKLY_PASSES = [
+  { hours: 168, maxTier: 2, maxPerCat: 2, maxPerSource: 2, requireSummary: true },
+  { hours: 168, maxTier: 3, maxPerCat: 3, maxPerSource: 2, requireSummary: true },
+] as const;
+
+type Pass = { hours: number; maxTier: number; maxPerCat: number; maxPerSource: number; requireSummary: boolean };
+
 /** Greedy multi-pass pick. Returns the selection and the last pass used. */
 function selectDigestArticles(
   candidates: Candidate[],
-  now: number
+  now: number,
+  passes: readonly Pass[] = PASSES
 ): { selected: Candidate[]; pass: number } {
   const selected: Candidate[] = [];
   const seen = new Set<string>();
@@ -101,8 +112,8 @@ function selectDigestArticles(
   const MAX_AI = 2;
   let aiCount = 0;
 
-  for (let i = 0; i < PASSES.length; i++) {
-    const p = PASSES[i];
+  for (let i = 0; i < passes.length; i++) {
+    const p = passes[i];
     const cutoff = now - p.hours * 60 * 60 * 1000;
     for (const c of candidates) {
       if (selected.length >= DIGEST_TARGET) break;
@@ -236,8 +247,11 @@ export function renderDigestHtml(
   /** Today's edition page: a stable link readers can pass on. */
   editionUrl: string = SITE,
   /** One-off note to readers for this day only (see DAY_NOTES). */
-  note: { lead: string; body: string } | null = null
+  note: { lead: string; body: string } | null = null,
+  /** "weekly" = the Saturday email: its own kicker, intro, CTA and switch link. */
+  kind: Frequency = "daily"
 ): string {
+  const weekly = kind === "weekly";
   // utm tags let Clarity/GA tell email-driven visits (and passed-on links)
   // apart from search and direct traffic.
   const utm = (url: string, campaign: string) =>
@@ -352,7 +366,7 @@ ${nightCatRules}
              the night-lavender family, which reads designed, not accidental. -->
         <tr>
           <td style="padding:20px 24px 0;">
-            <div class="dm-kicker" style="font-family:${MONO};font-size:11px;line-height:1;font-weight:bold;letter-spacing:1.5px;color:${PURPLE};">TODAY'S EDITION &nbsp;·&nbsp; ${esc(dateLabel.toUpperCase())}</div>
+            <div class="dm-kicker" style="font-family:${MONO};font-size:11px;line-height:1;font-weight:bold;letter-spacing:1.5px;color:${PURPLE};">${weekly ? "THIS WEEK ON DESIGNATOR" : "TODAY'S EDITION"} &nbsp;·&nbsp; ${esc(dateLabel.toUpperCase())}</div>
             <div class="dm-edname" style="font-family:${SANS};font-size:22px;line-height:1.25;font-weight:bold;color:${NAVY};margin-top:6px;">${esc(editionName)}</div>
           </td>
         </tr>
@@ -369,7 +383,11 @@ ${
 }        <!-- Intro line (keeps the email from being 100% links) -->
         <tr>
           <td style="padding:16px 24px 20px;">
-            <p class="dm-intro" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${INTRO};margin:0;">Good morning. Here are today's ${articles.length} best design stories, picked from ${SOURCES.length} sources and summarised so you can catch up in five minutes.</p>
+            <p class="dm-intro" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${INTRO};margin:0;">${
+              weekly
+                ? `Good morning. Here are the week's ${articles.length} best design stories, picked from ${SOURCES.length} sources, for a slow Saturday read.`
+                : `Good morning. Here are today's ${articles.length} best design stories, picked from ${SOURCES.length} sources and summarised so you can catch up in five minutes.`
+            }</p>
           </td>
         </tr>
         <!-- Stories -->
@@ -377,7 +395,7 @@ ${
         <!-- Share ask: word of mouth is the main way a daily briefing grows. -->
         <tr>
           <td class="dm-cell" style="padding:22px 24px 24px;border-top:2px solid ${NAVY};">
-            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0;">Know a designer who'd like this? Forward this email, or send them today's edition:</p>
+            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0;">Know a designer who'd like this? Forward this email, or send them ${weekly ? "the site" : "today's edition"}:</p>
             <div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>
             <a href="${esc(shareUrl)}" class="dm-title" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${PURPLE};text-decoration:underline;">${esc(shareLabel)}</a>
           </td>
@@ -385,7 +403,7 @@ ${
         <!-- CTA band: unpinned navy — inverts to a lavender callout card. -->
         <tr>
           <td align="center" style="background:${NAVY};padding:24px;">
-            <a href="${esc(utm(SITE, "full-edition"))}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${CREAM};border:2px solid ${CREAM};padding:12px 20px;text-decoration:none;display:inline-block;">See today's full edition&nbsp;→</a>
+            <a href="${esc(utm(weekly ? `${SITE}/archive` : SITE, weekly ? "weekly-archive" : "full-edition"))}" class="dm-ctabtn" style="font-family:${MONO};font-size:14px;font-weight:bold;color:${CREAM};border:2px solid ${CREAM};padding:12px 20px;text-decoration:none;display:inline-block;">${weekly ? "See this week's editions" : "See today's full edition"}&nbsp;→</a>
           </td>
         </tr>
         <!-- Pinned lime keyline above the footer -->
@@ -396,9 +414,9 @@ ${
         <tr>
           <td style="background:${NAVY};padding:18px 24px;">
             <p style="font-family:${MONO};font-size:12px;line-height:1.7;color:#e3def0;margin:0;">
-              You're getting this because you subscribed to <a href="${SITE}" style="color:${CREAM};font-weight:bold;text-decoration:none;">Designator</a>, the daily briefing for product designers.<br />
-              <a href="${UNSUB_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">Unsubscribe</a>
-              &nbsp;·&nbsp; <a href="${SITE}" style="color:${CREAM};text-decoration:underline;">designatorapp.com</a>
+              You signed up for <a href="${SITE}" style="color:${CREAM};font-weight:bold;text-decoration:none;">Designator</a>, ${weekly ? "every Saturday" : "every morning"}.<br />
+              <a href="${FREQ_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">${weekly ? "Switch to daily" : "Switch to weekly"}</a>
+              &nbsp;·&nbsp; <a href="${UNSUB_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">Unsubscribe</a>
             </p>
           </td>
         </tr>
@@ -417,7 +435,7 @@ ${
  * digest's palette constants so the two never drift.
  */
 export function renderWelcomeEmail(
-  opts: { returning?: boolean; confirmUrl?: string } = {}
+  opts: { returning?: boolean; confirmUrl?: string; weekly?: boolean } = {}
 ): {
   subject: string;
   html: string;
@@ -437,20 +455,25 @@ export function renderWelcomeEmail(
     : opts.returning
       ? "✦ Welcome back to Designator"
       : "✦ Welcome to Designator";
+  const weekly = !!opts.weekly;
   const nextLine = confirm
-    ? "Tap the button to confirm it's you. Your first edition lands the next morning."
+    ? weekly
+      ? "Tap the button to confirm it's you. Your first weekly email lands on Saturday morning."
+      : "Tap the button to confirm it's you. Your first edition lands the next morning."
     : "Your first edition lands tomorrow morning. Today's is already live.";
+  const what = weekly
+    ? "Every Saturday morning you'll get Designator: the week's 7 best design and product stories, summarized for a slow weekend read."
+    : "Each morning you'll get Designator: the day's best design and product stories, summarized so you can catch up in five minutes.";
   const btnHref = confirm ?? SITE;
   const btnLabel = confirm ? "Confirm my email" : "Read today's edition";
 
   const text = [
     `${heading} ✦`,
     "",
-    "Each morning you'll get Designator: the day's best design and product",
-    "stories, summarized so you can catch up in five minutes.",
+    what,
     "",
     ...(confirm
-      ? ["Confirm it's you, and your first edition lands the next morning:", confirm]
+      ? [weekly ? "Confirm it's you, and your first weekly email lands on Saturday:" : "Confirm it's you, and your first edition lands the next morning:", confirm]
       : ["Your first edition lands tomorrow morning. Today's is already live:", SITE]),
     "",
     ...(confirm ? ["Didn't sign up? Ignore this and you won't hear from us.", ""] : []),
@@ -502,7 +525,7 @@ export function renderWelcomeEmail(
         </tr>
         <tr>
           <td style="padding:12px 24px 0;">
-            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 14px;">Each morning you'll get Designator: the day's best design and product stories, summarized so you can catch up in five minutes.</p>
+            <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 14px;">${what}</p>
             <p class="dm-sum" style="font-family:${SANS};font-size:15px;line-height:1.55;color:${GRAY};margin:0 0 20px;">${nextLine}</p>
           </td>
         </tr>
@@ -642,16 +665,26 @@ export type SendDigestResult = {
  * Active subscriber emails from our own Supabase `subscribers` table
  * (status = 'active').
  */
-async function fetchActiveSubscribers(log: Logger): Promise<string[]> {
+async function fetchActiveSubscribers(log: Logger, kind: Frequency = "daily"): Promise<string[]> {
   try {
     const svc = createServiceClient();
-    const { data, error } = await svc
-      .from("subscribers")
-      .select("email")
-      .eq("status", "active");
+    let rows: { email?: string; frequency?: string | null }[] | null;
+    const res = await svc.from("subscribers").select("email, frequency").eq("status", "active");
+    rows = res.data;
+    let error = res.error;
+    // Before migration 0016 there is no frequency column: everyone is daily.
+    if (error && /frequency/.test(error.message)) {
+      if (kind === "weekly") return [];
+      const old = await svc.from("subscribers").select("email").eq("status", "active");
+      rows = old.data;
+      error = old.error;
+    }
     if (error) throw error;
+    const data = rows;
     const out: string[] = [];
     for (const r of data ?? []) {
+      const f = (r as { frequency?: string | null }).frequency === "weekly" ? "weekly" : "daily";
+      if (f !== kind) continue;
       const email = String((r as { email?: string }).email ?? "").toLowerCase();
       // Skip malformed / reserved test domains — one bad address makes Resend
       // 422 the whole batch it lands in.
@@ -677,7 +710,8 @@ async function sendViaResend(
   subject: string,
   htmlTemplate: string,
   recipients: string[],
-  log: Logger
+  log: Logger,
+  kind: Frequency = "daily"
 ): Promise<{ sentCount: number; failure?: { status: number; detail: string } }> {
   const from =
     process.env.RESEND_FROM_EMAIL ?? "Designator <hello@designatorapp.com>";
@@ -691,7 +725,9 @@ async function sendViaResend(
       from,
       to: [email],
       subject,
-      html: htmlTemplate.split(UNSUB_PLACEHOLDER).join(unsub),
+      html: htmlTemplate
+        .split(UNSUB_PLACEHOLDER).join(unsub)
+        .split(FREQ_PLACEHOLDER).join(frequencyUrl(email, kind === "daily" ? "weekly" : "daily")),
       headers: {
         "List-Unsubscribe": `<${unsub}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -958,5 +994,174 @@ export async function runSendDigest(
   }
   await recordDigestSent(sentCount, selected.length, log);
   log.info("digest sent via resend", { count: selected.length, subject, pass, recipients: sentCount });
+  return { sent: true, count: selected.length, subject, pass, via: "resend", recipients: sentCount };
+}
+
+/* ------------------------------------------------------------------ *
+ * Weekly email (canvas 9D + 9F, 2026-12-24)                           *
+ * ------------------------------------------------------------------ */
+
+/** Saturday on the IST calendar: the weekly goes out with that morning's run. */
+export function isWeeklyDay(now: number = Date.now()): boolean {
+  return new Date(now + IST_OFFSET_MS).getUTCDay() === 6;
+}
+
+async function weeklyAlreadySent(log: Logger): Promise<boolean> {
+  try {
+    const { data, error } = await createServiceClient()
+      .from("weekly_digest_log")
+      .select("send_date")
+      .eq("send_date", istToday())
+      .maybeSingle();
+    if (error) throw error;
+    return !!data;
+  } catch (err) {
+    // No table yet (migration 0016) = no weekly subscribers either; the
+    // recipient query returns none, so nothing can double-send.
+    log.warn("weekly_digest_log read failed (run migration 0016?)", { error: (err as Error).message });
+    return false;
+  }
+}
+
+/**
+ * The Saturday email for readers who chose weekly: the week's best 7. Heroes
+ * and editor's picks of the last 7 editions lead, then tier 1 sources; same
+ * caps as the daily (2 per category and source, 2 AI-themed at most).
+ * Runs on the morning pipeline; does nothing on other days unless forced.
+ */
+export async function runSendWeekly(
+  opts: { log?: Logger; dryRun?: boolean; to?: string; force?: boolean } = {}
+): Promise<SendDigestResult> {
+  const log = opts.log ?? logger("newsletter.weekly");
+  if (!opts.force && !opts.dryRun && !opts.to && !isWeeklyDay()) {
+    return { sent: false, count: 0, reason: "not saturday" };
+  }
+
+  const sb = createPublicClient();
+  const now = Date.now();
+  const since = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ data, error }, { data: eds }] = await Promise.all([
+    sb
+      .from("articles")
+      .select("id, title, summary, original_url, category, read_minutes, published_at, thumbnail_url, is_must_read, sources(name, slug)")
+      .gte("published_at", since)
+      .not("summary", "is", null)
+      .neq("summary", "")
+      .not("title", "is", null)
+      .neq("title", "")
+      .not("title", "ilike", "http%")
+      .order("published_at", { ascending: false, nullsFirst: false })
+      .limit(500),
+    sb.from("editions").select("hero_article_id, editors_pick_id").gte("edition_date", istToday(now - 7 * 24 * 60 * 60 * 1000)),
+  ]);
+  if (error) throw error;
+  const picked = new Set<string>();
+  for (const e of eds ?? []) {
+    if (e.hero_article_id) picked.add(e.hero_article_id);
+    if (e.editors_pick_id) picked.add(e.editors_pick_id);
+  }
+
+  type Row = {
+    id: string;
+    thumbnail_url: string | null;
+    title: string;
+    summary: string | null;
+    original_url: string;
+    category: string;
+    read_minutes: number | null;
+    published_at: string | null;
+    sources: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  };
+  const candidates: Candidate[] = [];
+  for (const r of (data ?? []) as Row[]) {
+    const src = Array.isArray(r.sources) ? r.sources[0] : r.sources;
+    if (!src) continue;
+    const safeUrl = safeHttpUrl(r.original_url);
+    if (!safeUrl || isOffBrand(r.title, r.original_url)) continue;
+    const publishedMs = r.published_at ? Date.parse(r.published_at) : NaN;
+    if (!Number.isFinite(publishedMs)) continue;
+    candidates.push({
+      id: r.id,
+      thumbnail: r.thumbnail_url,
+      rank: picked.has(r.id) ? 0 : 2,
+      title: r.title,
+      summary: r.summary ?? "",
+      url: safeUrl,
+      category: r.category,
+      readMinutes: r.read_minutes,
+      srcName: src.name,
+      srcSlug: src.slug,
+      tier: sourcePriority(src.slug),
+      publishedMs,
+    });
+  }
+  candidates.sort((a, b) => a.rank - b.rank || a.tier - b.tier);
+  const { selected, pass } = selectDigestArticles(candidates, now, WEEKLY_PASSES);
+  log.info("weekly selection", { eligible: candidates.length, selected: selected.length, pass });
+  if (selected.length < DIGEST_HARD_MIN) {
+    return { sent: false, count: selected.length, pass, reason: "too few articles" };
+  }
+
+  const isoDate = istToday(now);
+  const dateLabel = new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const lead = selected[0]?.title.trim() ?? "";
+  const leadShort = lead.length > 60 ? `${lead.slice(0, 57).trimEnd()}…` : lead;
+  const testStamp = new Date().toISOString().slice(11, 16).replace(":", "");
+  const baseSubject = `✦ This week: ${leadShort} + ${selected.length - 1} more`;
+  const subject = opts.to ? `${baseSubject} · test ${testStamp}` : baseSubject;
+  const html = renderDigestHtml(
+    selected.map((c) => ({
+      title: c.title,
+      summary: c.summary,
+      url: c.url,
+      sourceName: c.srcName,
+      category: c.category,
+      readMinutes: c.readMinutes,
+      thumbnailUrl: c.thumbnail && !MOSAIC_SOURCE_SLUGS.has(c.srcSlug) ? safeHttpUrl(c.thumbnail) : null,
+    })),
+    `The week's best ${selected.length}`,
+    dateLabel,
+    SITE,
+    null,
+    "weekly"
+  );
+
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) return { sent: false, count: selected.length, subject, pass, reason: "no resend key" };
+
+  if (opts.to && !opts.dryRun) {
+    const { sentCount, failure } = await sendViaResend(resendKey, subject, html, [opts.to.toLowerCase()], log, "weekly");
+    return sentCount === 1
+      ? { sent: true, count: selected.length, subject, pass, via: "resend", recipients: 1, reason: "test send" }
+      : { sent: false, count: selected.length, subject, pass, via: "resend", reason: "resend error", resend: failure };
+  }
+  if (opts.dryRun) {
+    const recipients = (await fetchActiveSubscribers(log, "weekly")).length;
+    return { sent: false, count: selected.length, subject, pass, via: "resend", recipients, reason: "dry run" };
+  }
+  if (await weeklyAlreadySent(log)) {
+    return { sent: false, count: selected.length, subject, pass, via: "resend", reason: "already sent today" };
+  }
+  const recipients = await fetchActiveSubscribers(log, "weekly");
+  if (recipients.length === 0) {
+    return { sent: false, count: selected.length, subject, pass, via: "resend", reason: "no subscribers" };
+  }
+  const { sentCount, failure } = await sendViaResend(resendKey, subject, html, recipients, log, "weekly");
+  if (sentCount === 0) {
+    return { sent: false, count: selected.length, subject, pass, via: "resend", reason: "resend error", resend: failure };
+  }
+  try {
+    await createServiceClient()
+      .from("weekly_digest_log")
+      .upsert({ send_date: isoDate, recipients: sentCount, story_count: selected.length }, { onConflict: "send_date" });
+  } catch (err) {
+    log.warn("weekly_digest_log write failed", { error: (err as Error).message });
+  }
+  log.info("weekly sent", { count: selected.length, recipients: sentCount });
   return { sent: true, count: selected.length, subject, pass, via: "resend", recipients: sentCount };
 }

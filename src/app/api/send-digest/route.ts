@@ -7,7 +7,7 @@
  * exists for manual sends and testing. Auth: Authorization: Bearer $CRON_SECRET.
  */
 import type { NextRequest } from "next/server";
-import { runSendDigest } from "@/lib/newsletter";
+import { runSendDigest, runSendWeekly } from "@/lib/newsletter";
 import { logger } from "@/lib/logger";
 import { checkCronAuth } from "@/lib/cron-auth";
 
@@ -28,7 +28,11 @@ async function handle(req: NextRequest) {
   const to =
     toRaw && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toRaw) ? toRaw : undefined;
   try {
-    const result = await runSendDigest({ log, dryRun, to });
+    // ?weekly=1: the Saturday weekly instead (with ?dry=1 or ?to= for tests;
+    // a real broadcast still only goes out on a Saturday unless &force=1).
+    const result = params.get("weekly")
+      ? await runSendWeekly({ log, dryRun, to, force: !!params.get("force") })
+      : await runSendDigest({ log, dryRun, to });
     const success = result.sent || result.reason === "dry run";
     return Response.json({ success, ...result });
   } catch (err) {
