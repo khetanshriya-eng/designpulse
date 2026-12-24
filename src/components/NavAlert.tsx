@@ -378,7 +378,7 @@ function IosSteps({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="ios-steps-title"
-        className="absolute inset-x-0 bottom-0 bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] [animation:slideUp_0.2s_ease]"
+        className="absolute inset-x-0 bottom-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[480px] sm:border-x-[3px] bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] [animation:slideUp_0.2s_ease]"
       >
         <div aria-hidden className="mx-auto mb-3 h-1 w-10 bg-[#cfc6b6]" />
         <p id="ios-steps-title" className="font-pixel font-bold text-[19px] leading-tight">
