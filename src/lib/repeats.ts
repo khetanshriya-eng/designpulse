@@ -6,7 +6,8 @@
  * Precision over recall: a missed repeat costs one extra card, a wrong merge
  * hides a different story. Rules, tuned on 14 days of our own stories
  * (1,423 stories → 27 merges, all the same news):
- *   - Same headline (ignoring case/punctuation), any category: a repeat.
+ *   - Same headline (ignoring case/punctuation), any category, even from the
+ *     same source: a repeat (the extra copy is hidden, never shown as "Also on").
  *   - Otherwise only news categories (tech news, AI & tools), only within
  *     3 days, never first-person, review or episode titles (separate takes,
  *     not the same report), and the headlines must share 3+ key words,
@@ -50,9 +51,11 @@ function sameStory(
   a: RepeatItem & { k: Set<string>; key: string; t: number },
   b: RepeatItem & { k: Set<string>; key: string; t: number }
 ): boolean {
-  if (a.sourceId === b.sourceId) return false;
   if (!Number.isFinite(a.t) || !Number.isFinite(b.t) || Math.abs(a.t - b.t) > WINDOW_MS) return false;
+  // Same headline is the same story, even from one source: Sidebar.io lists
+  // some links twice (the article's URL and its own /out/ redirect).
   if (a.key && a.key === b.key) return true;
+  if (a.sourceId === b.sourceId) return false;
   if (!NEWS.has(a.category) || !NEWS.has(b.category)) return false;
   if (OPINION.test(" " + a.title) || OPINION.test(" " + b.title)) return false;
   let shared = 0;
@@ -99,7 +102,9 @@ export function mergeRepeats<
     if (dropped.has(a.id)) continue;
     const mates = groups[a.id] ?? [];
     mates.forEach((m) => dropped.add(m));
-    out.push(mates.length ? { ...a, alsoOn: mates.map((m) => byId.get(m)!).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) } : a);
+    // "Also on" names other sources only; a same-source copy is just hidden.
+    const others = mates.map((m) => byId.get(m)!).filter((r) => r.sourceId !== a.sourceId);
+    out.push(others.length ? { ...a, alsoOn: others.map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) } : a);
   }
   return out;
 }

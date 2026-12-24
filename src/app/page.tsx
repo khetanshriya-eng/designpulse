@@ -45,7 +45,10 @@ export default async function Home() {
   // Repeat stories (8A): a story shows once, the other sources as "Also on".
   // Whichever version reaches the page first is the card; its mates are
   // marked seen so they never get a card of their own.
-  const withAlsoOn = (a: Article): Article => (repeats[a.id] ? { ...a, alsoOn: repeats[a.id] } : a);
+  const withAlsoOn = (a: Article): Article => {
+    const others = (repeats[a.id] ?? []).filter((m) => m.sourceId !== a.sourceId);
+    return others.length ? { ...a, alsoOn: others } : a;
+  };
   const edition = {
     ...rawEdition,
     hero: rawEdition.hero && withAlsoOn(rawEdition.hero),

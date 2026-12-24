@@ -235,10 +235,10 @@ export default async function EditionPage({
     kept.add(a.id);
     for (const m of repeats[a.id] ?? []) if (!kept.has(m)) dropped.add(m);
   }
-  const withAlsoOn = (a: Article): Article =>
-    repeats[a.id]
-      ? { ...a, alsoOn: repeats[a.id].map((m) => byId.get(m)!).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) }
-      : a;
+  const withAlsoOn = (a: Article): Article => {
+    const others = (repeats[a.id] ?? []).map((m) => byId.get(m)!).filter((r) => r.sourceId !== a.sourceId);
+    return others.length ? { ...a, alsoOn: others.map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) } : a;
+  };
   // A copy, never the cached object: other renders share it.
   edition = { ...edition, hero: edition.hero && withAlsoOn(edition.hero), editorsPick: edition.editorsPick && withAlsoOn(edition.editorsPick) };
   const mustReadsShown = mustReads.map(withAlsoOn);
