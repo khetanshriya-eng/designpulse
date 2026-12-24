@@ -244,7 +244,7 @@ export const getRepeats = unstable_cache(
     }
     return out;
   },
-  ["repeats-v1"],
+  ["repeats-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 
