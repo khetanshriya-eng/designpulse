@@ -3,6 +3,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import { CATEGORY_INTRO, CATEGORY_META, type SourceCategory } from "@/data/sources";
 import { getCategoryPage } from "@/lib/data/queries";
+import { mergeRepeats } from "@/lib/repeats";
 import { NewsletterCTA } from "@/components/NewsletterCTA";
 import { LostState } from "@/components/LostState";
 
@@ -24,10 +25,12 @@ export async function CategoryListing({ slug, page }: { slug: SourceCategory; pa
   const offset = (page - 1) * PAGE_SIZE;
   const meta = CATEGORY_META[slug];
 
-  const { items, total } = await getCategoryPage(slug, {
+  const { items: rawItems, total } = await getCategoryPage(slug, {
     limit: PAGE_SIZE,
     offset,
   });
+  // Repeat stories (8A): one card per story on the page, others as "Also on".
+  const items = mergeRepeats(rawItems);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Past the last page (an old link, or the section shrank): say so and

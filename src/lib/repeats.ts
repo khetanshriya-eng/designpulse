@@ -82,3 +82,24 @@ export function findRepeats(items: RepeatItem[]): Record<string, string[]> {
   }
   return out;
 }
+
+/**
+ * One list, one card per story: keeps the first version of each repeat (list
+ * order = priority) and lists the others on it as `alsoOn`. Generic over the
+ * Article shape so this file stays free of UI imports.
+ */
+export function mergeRepeats<
+  T extends { id: string; sourceId: string; title: string; category: string; publishedAt: string; url: string; alsoOn?: { id: string; sourceId: string; url: string }[] },
+>(items: T[]): T[] {
+  const groups = findRepeats(items);
+  const byId = new Map(items.map((a) => [a.id, a]));
+  const dropped = new Set<string>();
+  const out: T[] = [];
+  for (const a of items) {
+    if (dropped.has(a.id)) continue;
+    const mates = groups[a.id] ?? [];
+    mates.forEach((m) => dropped.add(m));
+    out.push(mates.length ? { ...a, alsoOn: mates.map((m) => byId.get(m)!).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) } : a);
+  }
+  return out;
+}
