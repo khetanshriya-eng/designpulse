@@ -7,6 +7,7 @@ import { ArticleImage } from "./ArticleImage";
 import { hasRealImage } from "@/lib/article-image";
 import { PixelCard } from "./PixelCard";
 import { StoryShare } from "./StoryShare";
+import { AlsoOn, alsoOnText } from "./AlsoOn";
 import { SectionHeader } from "./SectionHeader";
 import { ReadBadge } from "./MustReadTracker";
 import { formatRelativeTime, formatReadTime } from "@/lib/format";
@@ -73,6 +74,7 @@ function PrimaryCard({ article }: { article: Article }) {
           </span>
           <StoryShare title={article.title} id={article.id} className="ml-auto" />
         </div>
+        <AlsoOn items={article.alsoOn} />
       </div>
     </PixelCard>
   );
@@ -106,6 +108,9 @@ function SecondaryCard({ article }: { article: Article }) {
           <h3 className="font-title text-[15px] leading-[1.4] text-ink group-hover:text-accent transition-colors line-clamp-3">
             {article.title}
           </h3>
+          {alsoOnText(article.alsoOn) && (
+            <p className="text-[11px] text-ink-subtle truncate">{alsoOnText(article.alsoOn)}</p>
+          )}
           <div className="flex items-center gap-2 text-[11px] text-ink-subtle mt-auto">
             <span className="whitespace-nowrap">{formatRelativeTime(article.publishedAt)}</span>
             {readTime && (

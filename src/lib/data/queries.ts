@@ -12,14 +12,16 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/db/client";
 import { sourcePriority, type SourceCategory } from "@/data/sources";
-import { isAiThemed, toolTipScore } from "@/lib/ai-themed";
+import { isAiThemed, isCaseStudy, isInterview, toolTipScore } from "@/lib/ai-themed";
+import { hasRealImage } from "@/lib/article-image";
 import {
   rowsToArticles,
   rowToArticle,
   type ArticleWithSource,
 } from "./adapter";
 import { isOffBrand } from "@/lib/content/filter";
-import type { Article } from "@/data/articles";
+import type { Article, AlsoOn } from "@/data/articles";
+import { findRepeats } from "@/lib/repeats";
 
 // Explicit columns, NOT "*": "*" also pulled raw_content (each article's full
 // fetched text, only the summarizer needs it) and the fts vector, so a
@@ -170,6 +172,79 @@ export const getToolTip = unstable_cache(
     return hit ? rowToArticle(hit) : null;
   },
   ["tool-tip-v3"],
+  { revalidate: 600, tags: ["content"] }
+);
+
+/**
+ * "How they did it" (2026-12-24, canvas 10A): today's case study (newest from
+ * 3 days, then 7; picture first) and the latest designer interview (10 days).
+ * Either can be null; the section hides when both are.
+ */
+export const getHowTheyDidIt = unstable_cache(
+  async (excludeIds: string[] = []): Promise<{ caseStudy: Article | null; interview: Article | null }> => {
+    const pool = await fetchLatestPool(300, excludeIds, 10, "exclude-tech");
+    const slugOf = (r: ArticleWithSource) => (Array.isArray(r.sources) ? r.sources[0] : r.sources)?.slug ?? "";
+    const age = (r: ArticleWithSource) => Date.now() - Date.parse(r.published_at ?? "");
+    const DAY = 24 * 3600 * 1000;
+    const cases = pool.filter((r) => r.category !== "ai-tools" && isCaseStudy(r.title ?? "")).map((r) => ({ r, a: rowToArticle(r) }))
+      .filter((x): x is { r: ArticleWithSource; a: Article } => !!x.a);
+    const pickCase = (days: number) =>
+      cases
+        .filter((x) => age(x.r) < days * DAY)
+        .sort((x, y) => Number(hasRealImage(y.a)) - Number(hasRealImage(x.a)) || age(x.r) - age(y.r))[0]?.a ?? null;
+    const caseStudy = pickCase(3) ?? pickCase(7);
+    // Interviews don't wait for a summary: long videos are often summarized
+    // days late (Dive Club, 24 Dec), and the card works without one.
+    const sb = createPublicClient();
+    let q = sb
+      .from("articles")
+      .select(SELECT)
+      .in("category", ["youtube", "podcasts"])
+      .not("title", "is", null)
+      .gte("published_at", new Date(Date.now() - 10 * DAY).toISOString())
+      .order("published_at", { ascending: false })
+      .limit(120);
+    if (excludeIds.length) q = q.not("id", "in", `(${excludeIds.join(",")})`);
+    const { data: media } = await q;
+    const iv = ((media ?? []) as ArticleWithSource[]).find((r) => isInterview(slugOf(r), r.title ?? ""));
+    return { caseStudy, interview: iv ? rowToArticle(iv) : null };
+  },
+  ["how-they-did-it-v2"],
+  { revalidate: 600, tags: ["content"] }
+);
+
+/**
+ * Repeat stories across the last 4 days (2026-12-24): article id → the other
+ * versions of the same news. Pages show one card and list the rest as
+ * "Also on". Small rows only (no summaries), cached like everything else.
+ */
+export const getRepeats = unstable_cache(
+  async (): Promise<Record<string, AlsoOn[]>> => {
+    const sb = createPublicClient();
+    const cutoff = new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString();
+    const { data, error } = await sb
+      .from("articles")
+      .select("id, title, category, published_at, original_url, sources(slug)")
+      .not("summary", "is", null)
+      .neq("summary", "")
+      .gte("published_at", cutoff)
+      .order("published_at", { ascending: false })
+      .limit(800);
+    if (error) throw error;
+    type Row = { id: string; title: string | null; category: string; published_at: string | null; original_url: string; sources: { slug: string } | { slug: string }[] | null };
+    const rows = ((data ?? []) as Row[]).filter((r) => r.title && r.published_at);
+    const slug = (r: Row) => (Array.isArray(r.sources) ? r.sources[0] : r.sources)?.slug ?? "";
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const groups = findRepeats(
+      rows.map((r) => ({ id: r.id, sourceId: slug(r), title: r.title ?? "", category: r.category, publishedAt: r.published_at ?? "" }))
+    );
+    const out: Record<string, AlsoOn[]> = {};
+    for (const [id, mates] of Object.entries(groups)) {
+      out[id] = mates.map((m) => byId.get(m)!).map((r) => ({ id: r.id, sourceId: slug(r), url: r.original_url }));
+    }
+    return out;
+  },
+  ["repeats-v1"],
   { revalidate: 600, tags: ["content"] }
 );
 

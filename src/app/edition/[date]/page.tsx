@@ -15,6 +15,7 @@ import { InspirationStrip } from "@/components/InspirationStrip";
 import { EditionBar } from "@/components/EditionBar";
 import { formatEditionDate } from "@/lib/format";
 import { getEdition, getArticlesForEdition, listEditionDates } from "@/lib/data/queries";
+import { findRepeats } from "@/lib/repeats";
 import type { SourceCategory } from "@/data/sources";
 import { SiteIntro } from "@/components/SiteIntro";
 import type { Article } from "@/data/articles";
@@ -129,7 +130,8 @@ export default async function EditionPage({
   const { date } = await params;
   if (!DATE_RE.test(date)) notFound();
 
-  const [edition, dayPool] = await Promise.all([
+  // eslint-disable-next-line prefer-const -- reassigned below with "Also on" attached
+  let [edition, dayPool] = await Promise.all([
     getEdition(date),
     getArticlesForEdition(date),
   ]);
@@ -217,6 +219,30 @@ export default async function EditionPage({
     return Number.isFinite(t) && t >= windowStartMs && t < windowEndMs;
   });
 
+  // Repeat stories (8A, 2026-12-24): one card per story, other sources as
+  // "Also on". Curated slots win; then design before AI before tech, newest
+  // first, the same order the grid hands stories out in.
+  const curated = [edition.hero, edition.editorsPick, ...mustReads].filter((a): a is Article => !!a);
+  const tierOf = (a: Article) => (a.category === "tech-news" ? 2 : a.category === "ai-tools" ? 1 : 0);
+  const candidates = [...curated, ...[...dayPool].sort((x, y) => tierOf(x) - tierOf(y))]
+    .filter((a, i, all) => all.findIndex((b) => b.id === a.id) === i);
+  const repeats = findRepeats(candidates.map((a) => ({ id: a.id, sourceId: a.sourceId, title: a.title, category: a.category, publishedAt: a.publishedAt })));
+  const byId = new Map(candidates.map((a) => [a.id, a]));
+  const kept = new Set<string>();
+  const dropped = new Set<string>();
+  for (const a of candidates) {
+    if (dropped.has(a.id)) continue;
+    kept.add(a.id);
+    for (const m of repeats[a.id] ?? []) if (!kept.has(m)) dropped.add(m);
+  }
+  const withAlsoOn = (a: Article): Article =>
+    repeats[a.id]
+      ? { ...a, alsoOn: repeats[a.id].map((m) => byId.get(m)!).map((r) => ({ id: r.id, sourceId: r.sourceId, url: r.url })) }
+      : a;
+  // A copy, never the cached object: other renders share it.
+  edition = { ...edition, hero: edition.hero && withAlsoOn(edition.hero), editorsPick: edition.editorsPick && withAlsoOn(edition.editorsPick) };
+  const mustReadsShown = mustReads.map(withAlsoOn);
+
   // The day's articles, minus whatever the curated slots already show.
   const shownIds = new Set(
     [
@@ -225,7 +251,7 @@ export default async function EditionPage({
       ...mustReads.map((m) => m.id),
     ].filter((x): x is string => !!x)
   );
-  const pool = dayPool.filter((a) => !shownIds.has(a.id));
+  const pool = dayPool.filter((a) => !shownIds.has(a.id) && !dropped.has(a.id)).map(withAlsoOn);
 
   // Headline grid: the day's freshest DESIGN stories first; AI next, tech
   // news last (homepage parity, 2026-11-24 audit). Every story then appears
@@ -306,7 +332,7 @@ export default async function EditionPage({
 
       {mustReads.length > 0 && (
         <section className="site-container pb-16">
-          <MustReadSection articles={mustReads} />
+          <MustReadSection articles={mustReadsShown} />
         </section>
       )}
 

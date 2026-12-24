@@ -24,4 +24,9 @@ export type Article = {
   thumbnailUrl?: string | null;
   /** Base URL of the stored small WebP thumbnails (…/640.webp, …/1280.webp). */
   thumbBase?: string | null;
+  /** Other sources that ran the same news (src/lib/repeats.ts). Set by the page. */
+  alsoOn?: AlsoOn[];
 };
+
+/** One other version of a repeat story: shown as "Also on <source>". */
+export type AlsoOn = { id: string; sourceId: string; url: string };
