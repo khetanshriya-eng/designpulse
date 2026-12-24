@@ -193,10 +193,23 @@ export const getHowTheyDidIt = unstable_cache(
         .filter((x) => age(x.r) < days * DAY)
         .sort((x, y) => Number(hasRealImage(y.a)) - Number(hasRealImage(x.a)) || age(x.r) - age(y.r))[0]?.a ?? null;
     const caseStudy = pickCase(3) ?? pickCase(7);
-    const iv = pool.find((r) => isInterview(slugOf(r), r.title ?? ""));
+    // Interviews don't wait for a summary: long videos are often summarized
+    // days late (Dive Club, 24 Dec), and the card works without one.
+    const sb = createPublicClient();
+    let q = sb
+      .from("articles")
+      .select(SELECT)
+      .in("category", ["youtube", "podcasts"])
+      .not("title", "is", null)
+      .gte("published_at", new Date(Date.now() - 10 * DAY).toISOString())
+      .order("published_at", { ascending: false })
+      .limit(120);
+    if (excludeIds.length) q = q.not("id", "in", `(${excludeIds.join(",")})`);
+    const { data: media } = await q;
+    const iv = ((media ?? []) as ArticleWithSource[]).find((r) => isInterview(slugOf(r), r.title ?? ""));
     return { caseStudy, interview: iv ? rowToArticle(iv) : null };
   },
-  ["how-they-did-it-v1"],
+  ["how-they-did-it-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 
