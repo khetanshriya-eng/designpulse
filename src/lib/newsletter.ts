@@ -414,14 +414,9 @@ ${
         <tr>
           <td style="background:${NAVY};padding:18px 24px;">
             <p style="font-family:${MONO};font-size:12px;line-height:1.7;color:#e3def0;margin:0;">
-              You're getting this because you subscribed to <a href="${SITE}" style="color:${CREAM};font-weight:bold;text-decoration:none;">Designator</a>${weekly ? ": the week's best design stories, every Saturday" : ", the daily briefing for product designers"}.<br />
-              ${
-                weekly
-                  ? `Want it every morning? <a href="${FREQ_PLACEHOLDER}" style="color:${CREAM};font-weight:bold;text-decoration:underline;">Switch to daily</a>`
-                  : `Too much email? <a href="${FREQ_PLACEHOLDER}" style="color:${CREAM};font-weight:bold;text-decoration:underline;">Switch to weekly</a> (Saturdays, the week's best 7).`
-              }<br />
-              <a href="${UNSUB_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">Unsubscribe</a>
-              &nbsp;·&nbsp; <a href="${SITE}" style="color:${CREAM};text-decoration:underline;">designatorapp.com</a>
+              You signed up for <a href="${SITE}" style="color:${CREAM};font-weight:bold;text-decoration:none;">Designator</a>, ${weekly ? "every Saturday" : "every morning"}.<br />
+              <a href="${FREQ_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">${weekly ? "Switch to daily" : "Switch to weekly"}</a>
+              &nbsp;·&nbsp; <a href="${UNSUB_PLACEHOLDER}" style="color:${CREAM};text-decoration:underline;">Unsubscribe</a>
             </p>
           </td>
         </tr>
