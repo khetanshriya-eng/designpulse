@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 import { usePush, BellIcon, formatHour, timeZone, isStandalone, OPEN_ALERT } from "./usePush";
@@ -42,6 +42,15 @@ const ROWS: { label: string; hours: number[] }[] = [
   { label: "Evening", hours: [18, 19, 20, 21, 22, 23] },
 ];
 
+/** Phones get bottom sheets; the header dropdown overflowed narrow screens (2026-12-24). */
+const PHONE_QUERY = "(max-width: 639px)";
+function subscribePhone(cb: () => void) {
+  const m = window.matchMedia(PHONE_QUERY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+}
+const phoneSnapshot = () => window.matchMedia(PHONE_QUERY).matches;
+
 function store(kind: "session" | "local") {
   try {
     return kind === "session" ? window.sessionStorage : window.localStorage;
@@ -78,6 +87,7 @@ export function NavAlert() {
   const pick = picked ?? hour;
   const [saved, setSaved] = useState(false);
   const [steps, setSteps] = useState(false); // iPhone install sheet
+  const phone = useSyncExternalStore(subscribePhone, phoneSnapshot, () => false);
   const iosTab = useRef(false);
   useEffect(() => {
     iosTab.current = state === "ios";
@@ -150,6 +160,8 @@ export function NavAlert() {
     if (mode === "closed") return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMode("closed");
     const onDown = (e: PointerEvent) => {
+      // Phones: the sheet's backdrop closes it (the sheet lives outside wrap).
+      if (phone) return;
       if (wrap.current && !wrap.current.contains(e.target as Node)) setMode("closed");
     };
     document.addEventListener("keydown", onKey);
@@ -158,7 +170,7 @@ export function NavAlert() {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
     };
-  }, [mode]);
+  }, [mode, phone]);
 
   if (state === "hidden") return null;
   const on = state === "on";
@@ -328,7 +340,7 @@ export function NavAlert() {
         {on && <span aria-hidden className="w-[7px] h-[7px] bg-[color:var(--color-lime)]" />}
       </button>
 
-      {open && (
+      {open && !phone && (
         <div
           role="dialog"
           aria-label={on ? "Alert time" : "Daily alert"}
@@ -341,6 +353,14 @@ export function NavAlert() {
           <div className="bg-[#fffdf7] border-[3px] border-[#1a1340] shadow-[6px_6px_0_#1a1340] p-[18px] text-left">{body}</div>
         </div>
       )}
+      {open &&
+        phone &&
+        createPortal(
+          <PhoneSheet label={on ? "Alert time" : "Daily alert"} onClose={() => setMode("closed")}>
+            {body}
+          </PhoneSheet>,
+          document.body
+        )}
       {steps && createPortal(<IosSteps onClose={() => setSteps(false)} />, document.body)}
     </div>
   );
@@ -359,6 +379,27 @@ const ADD_ICON = (
     <path d="M12 8v8M8 12h8" />
   </svg>
 );
+
+/** The alert menu as a bottom sheet on phones (same look as IosSteps). */
+function PhoneSheet({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useModalA11y(true, panel, onClose);
+  return (
+    <div className="fixed inset-0 z-[120]">
+      <div className="absolute inset-0 bg-[rgba(26,19,64,0.45)]" onClick={onClose} aria-hidden />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="absolute inset-x-0 bottom-0 bg-[#fffdf7] text-[#1a1340] border-t-[3px] border-[#1a1340] px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))] text-left [animation:slideUp_0.2s_ease]"
+      >
+        <div aria-hidden className="mx-auto mb-3 h-1 w-10 bg-[#cfc6b6]" />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 /** iPhone: how to add Designator to the Home Screen to get the alert. */
 function IosSteps({ onClose }: { onClose: () => void }) {
