@@ -97,7 +97,7 @@ jobs:
           if [ "$bad" = "1" ]; then
             sleep 10
             echo "post-recovery: $(health || echo unreachable)"
-            echo "::error::Morning pipeline needed watchdog recovery — check Vercel logs for /api/cron/pipeline"
+            echo "::error::Morning pipeline needed watchdog recovery — see lastRuns in the health line above (table pipeline_runs) for where it stopped"
             exit 1
           fi
 

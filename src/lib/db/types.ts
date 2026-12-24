@@ -222,6 +222,12 @@ export type Database = {
         Update: Partial<PushSubscriptionRow>;
         Relationships: [];
       };
+      pipeline_runs: {
+        Row: PipelineRunRow;
+        Insert: Partial<PipelineRunRow> & { kind: string };
+        Update: Partial<PipelineRunRow>;
+        Relationships: [];
+      };
       weekly_report_log: {
         Row: WeeklyReportLogRow;
         Insert: Partial<WeeklyReportLogRow> & { week_end: string };
@@ -260,4 +266,17 @@ export type Database = {
     Views: Record<string, never>;
     Functions: Record<string, never>;
   };
+};
+
+/** One pipeline run and its steps (migration 0015, src/lib/run-log.ts). */
+export type PipelineRunRow = {
+  id: number;
+  started_at: string;
+  kind: string;
+  trigger: string | null;
+  host: string | null;
+  status: string;
+  steps: unknown;
+  finished_at: string | null;
+  duration_ms: number | null;
 };

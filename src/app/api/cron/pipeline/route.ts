@@ -30,6 +30,7 @@ import { runSendDigest } from "@/lib/newsletter";
 import { logger } from "@/lib/logger";
 import { sendAdminAlert } from "@/lib/notify";
 import { checkCronAuth } from "@/lib/cron-auth";
+import { RunLog } from "@/lib/run-log";
 import { captureDailyMetrics, sendWeeklyReport } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
@@ -84,15 +85,21 @@ async function handle(req: NextRequest) {
   // this one stopped — so these are LOGGED, never emailed. Alerting on them just
   // trains the operator to ignore alerts (the daily false alarm this removed).
   const deadlines: string[] = [];
+  const withDigest = !!new URL(req.url).searchParams.get("digest");
+  // Durable step record (pipeline_runs): survives Vercel's ~1 h log window.
+  const run = new RunLog();
+  await run.start(withDigest ? "morning" : "content", req);
 
   // ── Digest FIRST (morning run only) — see the header comment for why. ──
   // A non-send for ANY reason (thrown, or a returned reason like a
   // Resend error / too-few-articles) is pushed to `failures` so it triggers the
   // admin alert — no more silent misses.
-  if (new URL(req.url).searchParams.get("digest")) {
+  if (withDigest) {
+    await run.begin("digest");
     try {
       const result = await runSendDigest({ log: logger("cron.pipeline.digest") });
       out.digest = result;
+      await run.end("digest", result.sent || result.reason === "already sent today" ? "ok" : "failed", result.reason ?? (result.sent ? "sent" : undefined));
       // "already sent today" = the idempotency guard doing its job (e.g. the
       // watchdog recovered before this run) — success, not a failure.
       if (!result.sent && result.reason !== "already sent today") {
@@ -103,6 +110,7 @@ async function handle(req: NextRequest) {
       out.digest = { error };
       log.error("digest step crashed", { error });
       failures.push({ step: "digest", error });
+      await run.end("digest", "failed", error);
     }
   }
 
@@ -112,7 +120,7 @@ async function handle(req: NextRequest) {
   // Capped at 10s and never alerted on: it must not cost the pipeline or the
   // digest anything.
   const metricsLog = logger("cron.pipeline.metrics");
-  const metricsRun = new URL(req.url).searchParams.get("digest")
+  const metricsRun = withDigest
     ? withStepDeadline(
         (async () => {
           const captured = await captureDailyMetrics(metricsLog);
@@ -125,6 +133,7 @@ async function handle(req: NextRequest) {
 
   // Each step is independent re: errors. If one throws we still return
   // partial progress for the others — the next run will retry.
+  await run.begin("fetch");
   try {
     // Concurrency 4 fits ~60 RSS sources inside ~15-20s on a Vercel function.
     const fetched = await withStepDeadline(
@@ -136,15 +145,20 @@ async function handle(req: NextRequest) {
       // Benign: resumable, next run continues. Log, don't alert.
       log.warn("fetch step hit its deadline — moving on (resumable)");
       deadlines.push("fetch");
+      await run.end("fetch", "timed_out");
     } else {
       out.fetch = fetched.result;
+      await run.end("fetch", "ok", fetched.result);
     }
   } catch (err) {
     const error = (err as Error).message;
     out.fetch = { error };
     log.error("fetch step failed", { error });
     failures.push({ step: "fetch", error });
+    await run.end("fetch", "failed", error);
   }
+
+  await run.begin("summarize");
 
   try {
     const summarized = await withStepDeadline(
@@ -160,23 +174,33 @@ async function handle(req: NextRequest) {
       // Benign: resumable, next run continues. Log, don't alert.
       log.warn("summarize step hit its deadline — moving on (resumable)");
       deadlines.push("summarize");
+      await run.end("summarize", "timed_out");
     } else {
       out.summarize = summarized.result;
+      await run.end("summarize", "ok", summarized.result);
     }
   } catch (err) {
     const error = (err as Error).message;
     out.summarize = { error };
     log.error("summarize step failed", { error });
     failures.push({ step: "summarize", error });
+    await run.end("summarize", "failed", error);
   }
 
+  await run.begin("curate");
   try {
-    out.curate = await runCurate({ log: logger("cron.pipeline.curate") });
+    const curated = await runCurate({ log: logger("cron.pipeline.curate") });
+    out.curate = curated;
+    await run.end("curate", curated.editionDate ? "ok" : "skipped", {
+      edition: curated.editionDate,
+      candidates: curated.candidates,
+    });
   } catch (err) {
     const error = (err as Error).message;
     out.curate = { error };
     log.error("curate step failed", { error });
     failures.push({ step: "curate", error });
+    await run.end("curate", "failed", error);
   }
 
   // Small thumbnails for the stories curate just featured (src/lib/thumbs.ts),
@@ -228,6 +252,7 @@ async function handle(req: NextRequest) {
   }
 
   const durationMs = Date.now() - t0;
+  await run.finish(failures.length === 0);
   log.info("pipeline complete", {
     durationMs,
     failureCount: failures.length,
