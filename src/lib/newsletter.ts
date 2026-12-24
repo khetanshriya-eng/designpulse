@@ -118,6 +118,9 @@ function selectDigestArticles(
     for (const c of candidates) {
       if (selected.length >= DIGEST_TARGET) break;
       if (seen.has(c.url)) continue;
+      // Same headline twice (Sidebar.io lists some links under two URLs).
+      const key = c.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (seen.has(key)) continue;
       if (p.requireSummary && !c.summary) continue;
       if (c.tier > p.maxTier) continue;
       if (c.publishedMs < cutoff) continue;
@@ -128,6 +131,7 @@ function selectDigestArticles(
       if (ai) aiCount++;
       selected.push(c);
       seen.add(c.url);
+      seen.add(key);
       catCount[c.category] = (catCount[c.category] ?? 0) + 1;
       srcCount[c.srcSlug] = (srcCount[c.srcSlug] ?? 0) + 1;
     }
