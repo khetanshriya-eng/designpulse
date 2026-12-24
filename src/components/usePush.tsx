@@ -194,9 +194,9 @@ export function usePush() {
 }
 
 /** Pixel bell, same 16-grid style as ShareIcon. */
-export function BellIcon({ size = 13 }: { size?: number }) {
+export function BellIcon({ size = 13, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" className={className} aria-hidden>
       <path
         d="M7 1h2v2H7zM5 3h6v2H5zM4 5h2v5H4zM10 5h2v5h-2zM6 5h4v2H6zM3 10h10v2H3zM2 12h12v1H2zM6 14h4v2H6z"
         fill="currentColor"
