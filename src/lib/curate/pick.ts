@@ -18,7 +18,7 @@
 import type { ArticleRow, SourceRow } from "../db/types";
 import { MOSAIC_SOURCE_SLUGS, sourcePriority } from "@/data/sources";
 import { isAiThemed, isShortClip } from "@/lib/ai-themed";
-import { isOffBrand } from "@/lib/content/filter";
+import { isOffBrand, isOffTopic } from "@/lib/content/filter";
 
 export type Candidate = ArticleRow & { source: SourceRow };
 
@@ -161,6 +161,7 @@ export function pickCuration(
     if (FORBIDDEN_TYPES.has(r.source.type)) return false;
     if (!r.summary || r.summary.length < 20) return false; // need a real summary
     if (isOffBrand(r.title, r.original_url)) return false; // no deal/listicle features
+    if (isOffTopic(r.title, r.category)) return false; // no politics/crime from the AI and tech feeds
     return true;
   });
 

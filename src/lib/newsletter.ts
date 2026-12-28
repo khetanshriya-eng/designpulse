@@ -18,7 +18,7 @@ import { createPublicClient, createServiceClient } from "@/lib/db/client";
 import { sourcePriority, CATEGORY_META, MOSAIC_SOURCE_SLUGS, SOURCES, type SourceCategory } from "@/data/sources";
 import { isAiThemed, isShortClip } from "@/lib/ai-themed";
 import { getEditionName } from "@/lib/editionName";
-import { isOffBrand } from "@/lib/content/filter";
+import { isOffBrand, isOffTopic } from "@/lib/content/filter";
 import { frequencyUrl, unsubscribeUrl, type Frequency } from "@/lib/unsubscribe";
 import { safeHttpUrl } from "@/lib/url";
 import { logger, type Logger } from "@/lib/logger";
@@ -865,7 +865,7 @@ export async function runSendDigest(
     // Scheme guard: the URL becomes an href in the email — drop non-http(s).
     const safeUrl = safeHttpUrl(r.original_url);
     if (!safeUrl) continue;
-    if (isOffBrand(r.title, r.original_url)) continue;
+    if (isOffBrand(r.title, r.original_url) || isOffTopic(r.title, r.category)) continue;
     const publishedMs = r.published_at ? Date.parse(r.published_at) : NaN;
     if (!Number.isFinite(publishedMs)) continue;
     candidates.push({
@@ -1081,7 +1081,7 @@ export async function runSendWeekly(
     const src = Array.isArray(r.sources) ? r.sources[0] : r.sources;
     if (!src) continue;
     const safeUrl = safeHttpUrl(r.original_url);
-    if (!safeUrl || isOffBrand(r.title, r.original_url)) continue;
+    if (!safeUrl || isOffBrand(r.title, r.original_url) || isOffTopic(r.title, r.category)) continue;
     const publishedMs = r.published_at ? Date.parse(r.published_at) : NaN;
     if (!Number.isFinite(publishedMs)) continue;
     candidates.push({
