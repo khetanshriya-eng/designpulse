@@ -31,7 +31,7 @@ import { logger } from "@/lib/logger";
 import { sendAdminAlert } from "@/lib/notify";
 import { checkCronAuth } from "@/lib/cron-auth";
 import { RunLog } from "@/lib/run-log";
-import { captureDailyMetrics, sendWeeklyReport } from "@/lib/metrics";
+import { captureDailyMetrics, captureIfMissing, sendWeeklyReport } from "@/lib/metrics";
 
 export const dynamic = "force-dynamic";
 // Hobby plan caps at 60s.
@@ -138,16 +138,16 @@ async function handle(req: NextRequest) {
   // Capped at 10s and never alerted on: it must not cost the pipeline or the
   // digest anything.
   const metricsLog = logger("cron.pipeline.metrics");
-  const metricsRun = withDigest
-    ? withStepDeadline(
-        (async () => {
-          const captured = await captureDailyMetrics(metricsLog);
-          const weekly = await sendWeeklyReport(metricsLog);
-          return { captured, weekly };
-        })().catch((err: Error) => ({ error: err.message })),
-        10_000
-      )
-    : null;
+  // Runs without ?digest (the watchdog's recovery) only fill a gap the morning
+  // run left; both calls below are safe to repeat, so nothing sends twice.
+  const metricsRun = withStepDeadline(
+    (async () => {
+      const captured = withDigest ? await captureDailyMetrics(metricsLog) : await captureIfMissing(metricsLog);
+      const weekly = await sendWeeklyReport(metricsLog);
+      return { captured, weekly };
+    })().catch((err: Error) => ({ error: err.message })),
+    10_000
+  );
 
   // Each step is independent re: errors. If one throws we still return
   // partial progress for the others — the next run will retry.
@@ -261,13 +261,12 @@ async function handle(req: NextRequest) {
     }
   }
 
-  if (metricsRun) {
-    const metrics = await metricsRun;
-    out.metrics = metrics.timedOut ? { timedOut: true } : metrics.result;
-    if (metrics.timedOut || (metrics.result && "error" in metrics.result)) {
-      metricsLog.warn("metrics step did not finish", { result: out.metrics });
-    }
-  }
+  const metrics = await metricsRun;
+  out.metrics = metrics.timedOut ? { timedOut: true } : metrics.result;
+  const metricsBad = metrics.timedOut || (!!metrics.result && "error" in metrics.result);
+  if (metricsBad) metricsLog.warn("metrics step did not finish", { result: out.metrics });
+  // On the run record, so a missing day in the weekly email can be traced.
+  await run.end("metrics", metrics.timedOut ? "timed_out" : metricsBad ? "failed" : "ok", out.metrics);
 
   const durationMs = Date.now() - t0;
   await run.finish(failures.length === 0);

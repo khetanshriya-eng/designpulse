@@ -90,6 +90,22 @@ export async function captureDailyMetrics(log: Logger, now: number = Date.now())
   };
 }
 
+/**
+ * Second chance for yesterday's numbers. On 24 Dec 2026 the morning run was
+ * killed right after the digest; the watchdog rebuilt the edition but not the
+ * metrics, so 23 Dec was lost from the weekly email. Any later run before
+ * 14:00 IST now fills the gap. Not after that: Clarity reports a rolling
+ * 24 h, so an evening capture would mostly describe today.
+ */
+export async function captureIfMissing(log: Logger, now: number = Date.now()) {
+  if (new Date(now + IST_OFFSET_MS).getUTCHours() >= 14) return { skipped: "too late in the day" };
+  const day = addDays(istToday(now), -1);
+  const { data, error } = await createServiceClient().from("metrics_daily").select("sessions").eq("day", day).maybeSingle();
+  if (error) throw new Error(`metrics_daily read failed: ${error.message}`);
+  if (data && data.sessions != null) return { skipped: "already captured" };
+  return captureDailyMetrics(log, now);
+}
+
 type WeekSummary = {
   days: number;
   sessions: number;
