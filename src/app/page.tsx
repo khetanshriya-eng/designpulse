@@ -145,11 +145,7 @@ export default async function Home() {
     [...inspirationPool].sort((a, b) => Number(hasRealImage(b)) - Number(hasRealImage(a))),
     4
   );
-  // AI & Tools leads with a story that has a real picture: a text-only story
-  // in the big featured slot left half the card blank (2026-11-26).
-  const aiTaken = take(aiPool, 3);
-  const aiLead = Math.max(0, aiTaken.findIndex(hasRealImage));
-  const aiArticles = aiTaken.length ? [aiTaken[aiLead], ...aiTaken.filter((_, i) => i !== aiLead)] : aiTaken;
+  const aiArticles = take(aiPool, 3);
   const productItems = take(productPool, 2, { maxAi: 1 });
   const podcastItems = take(podcastPool, 2, { maxAi: 1, maxAgeH: FORTNIGHT });
 
@@ -246,8 +242,9 @@ export default async function Home() {
       {/* How they did it: today's case study + the latest interview (10A). */}
       <HowTheyDidIt caseStudy={how.caseStudy} interview={how.interview} />
 
-      {/* AI & Tools — featured card + a compact list, so the fast-moving
-          category shows 3 recent items without two big static cards. */}
+      {/* AI & Tools: three equal cards, best fit for designers first (same as
+          edition pages). One big card plus a list left half the row empty
+          once the section went from six stories to three (2026-12-28). */}
       {showAi && (
         <section className="site-container pb-16">
           <SectionHeader
@@ -255,16 +252,10 @@ export default async function Home() {
             title="AI & Tools"
             href="/category/ai-tools"
           />
-          {/* No items-start: the grid stretches both columns to equal height,
-              so the strip column (h-full + flex-1 strips) fills the featured
-              card's height instead of leaving a gap below the last strip. */}
-          <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
-            <ArticleCard article={aiArticles[0]} variant="default" />
-            <div className="flex flex-col h-full">
-              {aiArticles.slice(1).map((a) => (
-                <ArticleCard key={a.id} article={a} variant="list" />
-              ))}
-            </div>
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-x-7 gap-y-10 ${aiArticles.length > 2 ? "lg:grid-cols-3" : ""}`}>
+            {aiArticles.map((a) => (
+              <ArticleCard key={a.id} article={a} variant="default" />
+            ))}
           </div>
         </section>
       )}
