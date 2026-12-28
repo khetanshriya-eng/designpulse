@@ -79,11 +79,13 @@ export function SiteIntro() {
                 aria-label="Email address for the daily edition"
                 aria-invalid={status === "error"}
                 aria-describedby={status === "error" ? "intro-signup-error" : undefined}
+                data-snow
                 className="h-12 w-full min-w-0 shrink-0 sm:w-auto sm:flex-1 bg-[color:var(--color-card)] px-3.5 text-[15px] text-ink outline-none border-[3px] border-[color:var(--card-border)] placeholder:text-ink-subtle focus-visible:border-accent"
               />
               <button
                 type="submit"
                 disabled={status === "loading"}
+                data-snow
                 className="h-12 shrink-0 px-[22px] font-pixel font-bold text-[15px] text-[#1a1340] bg-[color:var(--color-lime)] border-[3px] border-[color:var(--card-border)] shadow-[4px_4px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
               >
                 {status === "loading" ? "…" : "Get it at 6 am"}

@@ -232,6 +232,12 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Year-end snow (Snow.tsx): lets its flakes sit above the page background but
+   behind all content. */
+body.snowing {
+  isolation: isolate;
+}
+
 /*
  * Keyboard focus indicator (WCAG 2.4.7). A chunky 2px accent outline fits the
  * pixel aesthetic; :focus-visible keeps it off mouse/touch interactions.

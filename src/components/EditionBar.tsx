@@ -129,7 +129,7 @@ export function EditionBar({
             onClick={() => setOpen((v) => !v)}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="order-3 sm:order-none justify-self-start group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
+            data-snow className="order-3 sm:order-none justify-self-start group inline-flex self-start items-center gap-2 p-2 sm:px-3 sm:py-2 font-pixel text-[12px] uppercase tracking-[0.06em] text-ink bg-[color:var(--color-card)] border-[3px] border-[color:var(--card-border)] shadow-[3px_3px_0_var(--card-shadow)] transition-transform hover:-translate-y-0.5"
           >
             Past editions
             <span
@@ -165,7 +165,7 @@ export function EditionBar({
 function NextDropChip({ ms }: { ms: number | null }) {
   return (
     <div
-      className="shrink-0 self-start inline-flex items-center gap-2.5 p-2 sm:px-3 sm:py-2 border-[3px] border-[color:var(--card-border)] bg-[color:var(--color-card)] shadow-[3px_3px_0_var(--card-shadow)]"
+      data-snow className="shrink-0 self-start inline-flex items-center gap-2.5 p-2 sm:px-3 sm:py-2 border-[3px] border-[color:var(--card-border)] bg-[color:var(--color-card)] shadow-[3px_3px_0_var(--card-shadow)]"
       title="When today's fresh edition is expected"
       aria-live="polite"
     >

@@ -41,7 +41,7 @@ export function ShareEditionButton({ editionUrl }: { editionUrl: string }) {
         onClick={handleShare}
         title="Copy this edition's link"
         aria-label="Copy this edition's link"
-        className="shrink-0 self-start inline-flex items-center gap-2 p-2 sm:px-3 sm:py-2 border-[3px] border-[color:var(--card-border)] bg-[color:var(--color-card)] text-ink shadow-[3px_3px_0_var(--card-shadow)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--card-shadow)] active:translate-x-0 active:translate-y-0"
+        data-snow className="shrink-0 self-start inline-flex items-center gap-2 p-2 sm:px-3 sm:py-2 border-[3px] border-[color:var(--card-border)] bg-[color:var(--color-card)] text-ink shadow-[3px_3px_0_var(--card-shadow)] transition-all hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_var(--card-shadow)] active:translate-x-0 active:translate-y-0"
       >
         <ShareIcon />
         <span className="font-pixel text-[12px] uppercase tracking-[0.06em] hidden sm:inline">
