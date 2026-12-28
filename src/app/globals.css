@@ -343,7 +343,7 @@ html[data-theme="dark"] .surface-card {
   --color-rule: #35296b;
 }
 /* Lift on hover, press on click: mouse/trackpad only; `.static` cards
-   (not links, e.g. the reader poll) never move. On phones a finger
+   (not links) never move. On phones a finger
    starting a scroll on a card triggered :active (and a tap left :hover
    stuck), so cards "pressed" while scrolling. */
 @media (hover: hover) and (pointer: fine) {

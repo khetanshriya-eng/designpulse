@@ -1,4 +1,3 @@
-import { ReaderPoll } from "@/components/ReaderPoll";
 import type { Metadata } from "next";
 import { ArticleCard } from "@/components/ArticleCard";
 import { HeroCard } from "@/components/HeroCard";
@@ -204,9 +203,6 @@ export default async function Home() {
           </section>
         );
       })()}
-
-      {/* One-question reader poll (Dec 2026), after readers have seen the latest stories. */}
-      <ReaderPoll />
 
       {/* Must read */}
       {edition.mustReads.length > 0 && (
