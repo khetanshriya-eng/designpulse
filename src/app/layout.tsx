@@ -11,6 +11,7 @@ import { OutboundTracker } from "@/components/OutboundTracker";
 import { ReadTracker } from "@/components/MustReadTracker";
 import { SOURCES } from "@/data/sources";
 import { EngagementBeacon } from "@/components/EngagementBeacon";
+import { Season } from "@/components/Season";
 import { InternalSwitch } from "@/components/InternalSwitch";
 import { ConfirmBanner } from "@/components/ConfirmBanner";
 import { SITE_URL } from "@/lib/site";
@@ -178,6 +179,8 @@ export default function RootLayout({
         <ReadTracker />
         <EngagementBeacon />
         <InternalSwitch />
+        {/* Year-end snow, until 4 Jan 2027 (see component). */}
+        <Season />
       </body>
     </html>
   );
