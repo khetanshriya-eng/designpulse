@@ -133,7 +133,8 @@ export default async function Home() {
     return out;
   };
 
-  // Hand-out order = render order (design first, then AI, then the rest).
+  // Hand-out order: design first, then AI, then the rest. Categories don't
+  // compete for the same stories, so it needn't match the render order.
   const latestArticles = take(latestPool, 6, { maxAi: 2 });
   const designTools = take(designToolsPool, 2, { maxAi: 1 });
   const uxThinking = take(uxThinkingPool, 2, { maxAi: 1 });
@@ -146,7 +147,7 @@ export default async function Home() {
   );
   // AI & Tools leads with a story that has a real picture: a text-only story
   // in the big featured slot left half the card blank (2026-11-26).
-  const aiTaken = take(aiPool, 6);
+  const aiTaken = take(aiPool, 3);
   const aiLead = Math.max(0, aiTaken.findIndex(hasRealImage));
   const aiArticles = aiTaken.length ? [aiTaken[aiLead], ...aiTaken.filter((_, i) => i !== aiLead)] : aiTaken;
   const productItems = take(productPool, 2, { maxAi: 1 });
@@ -219,13 +220,19 @@ export default async function Home() {
         </section>
       )}
 
-      {/* How they did it: today's case study + the latest interview (10A). */}
-      <HowTheyDidIt caseStudy={how.caseStudy} interview={how.interview} />
-
       {/* Editor's pick */}
       {edition.editorsPick && (
         <section className="site-container pb-16">
           <EditorsPick article={edition.editorsPick} />
+        </section>
+      )}
+
+      {/* Section order follows what readers open (24 Nov to 28 Dec 2026, 54
+          story clicks): Inspiration 41%, Design Tools 24%, UX 19%, Video 11%,
+          AI, podcasts and tech 2% each. */}
+      {showInspiration && (
+        <section className="site-container pb-16">
+          <InspirationStrip articles={inspirationItems} />
         </section>
       )}
 
@@ -236,15 +243,11 @@ export default async function Home() {
           featured here (stays in the feed + its own /category page). */}
       <CategorySections blocks={gridBlocks} />
 
-      {/* Inspiration */}
-      {showInspiration && (
-        <section className="site-container pb-16">
-          <InspirationStrip articles={inspirationItems} />
-        </section>
-      )}
+      {/* How they did it: today's case study + the latest interview (10A). */}
+      <HowTheyDidIt caseStudy={how.caseStudy} interview={how.interview} />
 
       {/* AI & Tools — featured card + a compact list, so the fast-moving
-          category shows ~6 recent items instead of two big static cards. */}
+          category shows 3 recent items without two big static cards. */}
       {showAi && (
         <section className="site-container pb-16">
           <SectionHeader
@@ -258,7 +261,7 @@ export default async function Home() {
           <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
             <ArticleCard article={aiArticles[0]} variant="default" />
             <div className="flex flex-col h-full">
-              {aiArticles.slice(1, 6).map((a) => (
+              {aiArticles.slice(1).map((a) => (
                 <ArticleCard key={a.id} article={a} variant="list" />
               ))}
             </div>

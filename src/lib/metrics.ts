@@ -142,6 +142,9 @@ function top(m: Map<string, number>, n: number): string {
   return list.length ? list.map(([k, v]) => `${k} ${v}`).join(", ") : "none";
 }
 
+/** Links in our own footer, not stories: they carry our own utm_source. */
+const isSiteLink = (url: string) => /[?&]utm_source=designator-footer(&|$)/.test(url);
+
 const fmt = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -183,8 +186,10 @@ export async function sendWeeklyReport(log: Logger, opts: { now?: number; force?
     .gte("day", prevStart)
     .lte("day", weekEnd)
     .in("host", PROD);
-  const clicksNow = (clickRows ?? []).filter((c) => c.day >= weekStart);
-  const clicksPrev = (clickRows ?? []).filter((c) => c.day < weekStart).length;
+  // Our own Product Hunt link in the footer isn't a story (2026-12-28).
+  const storyClicks = (clickRows ?? []).filter((c) => !isSiteLink(c.url));
+  const clicksNow = storyClicks.filter((c) => c.day >= weekStart);
+  const clicksPrev = storyClicks.filter((c) => c.day < weekStart).length;
   const byUrl = new Map<string, number>();
   for (const c of clicksNow) byUrl.set(c.url, (byUrl.get(c.url) ?? 0) + 1);
   const topUrls = [...byUrl.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);

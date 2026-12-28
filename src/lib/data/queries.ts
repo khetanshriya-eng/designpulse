@@ -19,7 +19,7 @@ import {
   rowToArticle,
   type ArticleWithSource,
 } from "./adapter";
-import { isOffBrand } from "@/lib/content/filter";
+import { designFit, isOffBrand, isOffTopic } from "@/lib/content/filter";
 import type { Article, AlsoOn } from "@/data/articles";
 import { findRepeats } from "@/lib/repeats";
 
@@ -377,7 +377,7 @@ export const getLatest = unstable_cache(
     const pool = await latestPool(limit, excludeIds, 30);
     return rowsToArticles(balanceByCategory(pool, limit));
   },
-  ["latest-articles-v4"],
+  ["latest-articles-v5"],
   { revalidate: 600, tags: ["content"] }
 );
 
@@ -425,11 +425,11 @@ export const getArticlesForEdition = unstable_cache(
       .limit(limit);
     if (error) throw error;
     const rows = ((data ?? []) as ArticleWithSource[]).filter(
-      (r) => !isOffBrand(r.title ?? "", r.original_url ?? "")
+      (r) => !isOffBrand(r.title ?? "", r.original_url ?? "") && !isOffTopic(r.title, r.category)
     );
     return rowsToArticles(rows);
   },
-  ["articles-for-edition"],
+  ["articles-for-edition-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 
@@ -544,8 +544,17 @@ async function fetchLatestPool(
   // Content filter: drop off-brand deal/listicle/gadget items from the feed
   // pool (this helper backs both getLatest and the must-read backfill).
   return ((data ?? []) as ArticleWithSource[]).filter(
-    (r) => !isOffBrand(r.title, r.original_url)
+    (r) => !isOffBrand(r.title, r.original_url) && !isOffTopic(r.title, r.category)
   );
+}
+
+/** AI stories worth a designer's time, best fit first (newest first within a fit). */
+function forDesigners(pool: ArticleWithSource[]): ArticleWithSource[] {
+  return pool
+    .map((r) => ({ r, fit: designFit(r.title ?? "") }))
+    .filter((x) => x.fit > 0)
+    .sort((a, b) => b.fit - a.fit)
+    .map((x) => x.r);
 }
 
 /**
@@ -585,7 +594,7 @@ export const getByCategory = unstable_cache(
     const { data, error } = await q;
     if (error) throw error;
     const pool = ((data ?? []) as ArticleWithSource[]).filter(
-      (r) => !isOffBrand(r.title, r.original_url)
+      (r) => !isOffBrand(r.title, r.original_url) && !isOffTopic(r.title, r.category)
     );
     // "Inspiration" is a VISUAL section (site showcases, award galleries), so
     // keep only gallery-type sources here. Publication-type feeds mapped to
@@ -598,11 +607,13 @@ export const getByCategory = unstable_cache(
             const src = Array.isArray(r.sources) ? r.sources[0] : r.sources;
             return src?.type === "gallery";
           })
-        : pool;
+        : category === "ai-tools"
+          ? forDesigners(pool)
+          : pool;
     // Category previews show 2 cards — keep them from different sources.
     return rowsToArticles(diversifyBySource(visualPool, limit, 1));
   },
-  ["by-category"],
+  ["by-category-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 
@@ -635,11 +646,11 @@ export const getCategoryPage = unstable_cache(
     if (error) throw error;
 
     return {
-      items: rowsToArticles((data ?? []) as ArticleWithSource[]),
+      items: rowsToArticles(((data ?? []) as ArticleWithSource[]).filter((r) => !isOffTopic(r.title, r.category))),
       total: count ?? 0,
     };
   },
-  ["category-page"],
+  ["category-page-v2"],
   { revalidate: 600, tags: ["content"] }
 );
 

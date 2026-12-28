@@ -25,6 +25,7 @@ import { LostState } from "@/components/LostState";
 import { EditionCard, EditionCards } from "@/components/EditionCard";
 import { FIRST_EDITION, todayIst } from "@/lib/lost";
 import { isAiThemed } from "@/lib/ai-themed";
+import { designFit } from "@/lib/content/filter";
 
 // Real month/day ranges — 2026-99-99 should 404 at the regex, not hit the DB.
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -291,8 +292,13 @@ export default async function EditionPage({
     .slice(0, 4);
 
   const inspiration = byCategory("inspiration", 4);
-  // AI & Tools sits below Inspiration, as on the homepage.
-  const aiStories = byCategory("ai-tools", 3);
+  // AI & Tools comes last, best fit for designers first, as on the homepage.
+  const aiStories = byCategory("ai-tools", 120)
+    .map((a) => ({ a, fit: designFit(a.title) }))
+    .filter((x) => x.fit > 0)
+    .sort((x, y) => y.fit - x.fit)
+    .slice(0, 3)
+    .map((x) => x.a);
 
   const listed = [edition.hero, edition.editorsPick, ...mustReads, ...dayStories]
     .filter((a): a is Article => !!a)
@@ -342,14 +348,14 @@ export default async function EditionPage({
         </section>
       )}
 
-      {/* Same category previews the homepage has, pinned to this day. */}
-      <CategorySections blocks={gridBlocks} />
-
       {inspiration.length >= 2 && (
         <section className="site-container pb-16">
           <InspirationStrip articles={inspiration} />
         </section>
       )}
+
+      {/* Same category previews the homepage has, pinned to this day. */}
+      <CategorySections blocks={gridBlocks} />
 
       {aiStories.length >= 2 && (
         <section className="site-container pb-16">
