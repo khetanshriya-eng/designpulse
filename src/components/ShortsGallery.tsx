@@ -66,19 +66,20 @@ export function ShortsGallery({
   return (
     <>
       {layout === "row" ? (
-        // Scrolls sideways until all seven fit in one line. The padding keeps
+        // Six on wide screens: two covers are exactly as wide as one story card in
+        // the three-column grid below. Narrower: scrolls sideways. The padding keeps
         // the hard shadows and the hover lift inside the scroll box.
-        <ul className="flex gap-3 sm:gap-4 xl:grid xl:grid-cols-7 xl:gap-[18px] overflow-x-auto xl:overflow-visible snap-x scroll-px-5 -mx-5 px-5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul className="flex gap-3 sm:gap-4 xl:grid xl:grid-cols-6 xl:gap-7 overflow-x-auto xl:overflow-visible snap-x scroll-px-5 -mx-5 px-5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.map((s, i) => (
             <li key={s.slug} className="w-[132px] sm:w-[156px] xl:w-auto flex-shrink-0 snap-start">
               <OpenButton short={s} onOpen={() => open(i)} className="surface-card block w-full text-left">
-                <ShortCover short={s} isNew={s.isNew} sizes="(min-width: 640px) 160px, 132px" />
+                <ShortCover short={s} isNew={s.isNew} sizes="(min-width: 1280px) 182px, (min-width: 640px) 156px, 132px" />
               </OpenButton>
             </li>
           ))}
         </ul>
       ) : (
-        <ul className="boot grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-7 sm:gap-y-9">
+        <ul className="boot grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 xl:gap-x-7 gap-y-7 xl:gap-y-9">
           {items.map((s, i) => (
             <li key={s.slug} className="group surface-card relative flex flex-col h-full">
               <OpenButton
@@ -86,13 +87,12 @@ export function ShortsGallery({
                 onOpen={() => open(i)}
                 className="block w-full text-left border-b-[3px] border-[color:var(--card-border)] after:absolute after:inset-0 after:z-[1] after:content-['']"
               >
-                <ShortCover short={s} isNew={s.isNew} sizes="(min-width: 1024px) 290px, (min-width: 768px) 33vw, 50vw" />
+                <ShortCover short={s} isNew={s.isNew} sizes="(min-width: 1024px) 182px, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw" />
               </OpenButton>
-              <div className="@container p-3 sm:p-4 flex flex-col gap-2 flex-1">
-                <h2 className="font-title text-[14px] sm:text-[15px] leading-[1.4] text-ink group-hover:text-accent transition-colors">
+              <div className="@container p-3 flex flex-col gap-2 flex-1">
+                <h2 className="font-title text-[14px] lg:text-[13px] leading-[1.4] text-ink group-hover:text-accent transition-colors">
                   {s.title}
                 </h2>
-                <p className="hidden sm:block text-[13px] leading-relaxed text-ink-muted">{s.note}</p>
                 <div className="mt-auto pt-1 flex items-center justify-between gap-2">
                   <span className="text-[12px] text-ink-subtle">{s.when}</span>
                   <StoryShare title={s.title} id={s.slug} path={`/shorts/${s.slug}`} event="short_share" />

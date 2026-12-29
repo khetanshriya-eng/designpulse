@@ -70,7 +70,7 @@ export const SHORTS: Short[] = [
   {
     slug: "letterboxd",
     youtubeId: "EHugle2xpJE",
-    title: "Why the NYT is buying a film diary",
+    title: "Why NYT wants a film diary",
     note: "Letterboxd does one thing well, and people keep coming back.",
     seconds: 60,
     publishedAt: "2026-12-28T15:57:00+05:30",

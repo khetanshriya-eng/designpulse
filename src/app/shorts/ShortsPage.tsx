@@ -8,7 +8,7 @@ import { shortItems } from "@/lib/shorts";
 export function ShortsPage({ openSlug }: { openSlug?: string }) {
   return (
     <>
-      <div className="site-container py-10 sm:py-14">
+      <div className="site-container pt-5 sm:pt-6 pb-14">
         <div className="sm:flex items-end justify-between gap-6">
           <SectionHeader
             as="h1"

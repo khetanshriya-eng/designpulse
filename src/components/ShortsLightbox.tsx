@@ -68,12 +68,16 @@ export function ShortsLightbox({
       aria-label={short.title}
       className="fixed inset-0 z-[90] text-[#f5f0e8] scrim-in"
     >
-      <div className="absolute inset-0 bg-[#120c30] md:bg-[rgba(18,12,48,0.88)]" onClick={onClose} aria-hidden />
+      <div
+        className="absolute inset-0 bg-[#120c30] player-wide:bg-[rgba(10,6,30,0.95)]"
+        onClick={onClose}
+        aria-hidden
+      />
 
-      <div className="relative h-full flex flex-col md:flex-row items-center md:justify-center gap-3 md:gap-5 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+14px)] md:p-6 pointer-events-none [&>*]:pointer-events-auto">
-        {/* Phone: count and close above the video. Desktop: close top right. */}
-        <div className="w-full flex items-center justify-between md:w-auto md:absolute md:right-6 md:top-6">
-          <span className="md:hidden font-pixel text-[14px] text-lime">
+      <div className="relative h-full flex flex-col player-wide:flex-row items-center player-wide:justify-center gap-3 player-wide:gap-5 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+14px)] player-wide:p-6 pointer-events-none [&>*]:pointer-events-auto">
+        {/* Phone: count and close above the video. Wide: close top right. */}
+        <div className="w-full flex items-center justify-between player-wide:w-auto player-wide:absolute player-wide:right-6 player-wide:top-6">
+          <span className="player-wide:hidden font-pixel text-[14px] text-lime">
             {index + 1} of {items.length}
           </span>
           <PixelButton label="Close" onClick={onClose}>
@@ -81,13 +85,14 @@ export function ShortsLightbox({
           </PixelButton>
         </div>
 
-        <PixelButton label="Previous video" onClick={() => onShow(prev)} className="hidden md:grid">
+        <PixelButton label="Previous video" onClick={() => onShow(prev)} className="hidden player-wide:grid">
           <path d="M8 2h2v2H8zM6 4h2v2H6zM4 6h2v2H4zM6 8h2v2H6zM8 10h2v2H8z" />
         </PixelButton>
 
-        {/* As tall as the room allows, never wider than the screen. */}
+        {/* As tall as the room allows, never wider than the screen. The two
+            arrows are the same width, so it sits exactly in the middle. */}
         <div
-          className="relative flex-shrink-0 aspect-[9/16] w-[min(100%,calc((100dvh-196px-env(safe-area-inset-top)-env(safe-area-inset-bottom))*9/16))] md:w-[min(440px,calc((100dvh-72px)*9/16))] border-[3px] border-lime bg-black box-content md:box-border max-w-full bg-cover bg-center"
+          className="relative flex-shrink-0 aspect-[9/16] w-[min(100%,calc((100dvh-196px-env(safe-area-inset-top)-env(safe-area-inset-bottom))*9/16))] player-wide:w-[min(440px,calc((100dvh-72px)*9/16))] border-[3px] border-lime bg-black max-w-full bg-cover bg-center"
           style={{ backgroundImage: `url(/shorts/${short.slug}-640.webp)` }}
         >
           <iframe
@@ -100,29 +105,33 @@ export function ShortsLightbox({
           />
         </div>
 
-        <PixelButton label="Next video" onClick={() => onShow(next)} className="hidden md:grid">
-          <path d="M4 2h2v2H4zM6 4h2v2H6zM8 6h2v2H8zM6 8h2v2H6zM4 10h2v2H4z" />
-        </PixelButton>
-
-        {/* Desktop: beside the video. */}
-        <div className="hidden lg:flex flex-col items-start gap-3 w-[260px] self-end pb-8">
-          <span className="text-[12px] text-[#c9c0ff]">
-            {index + 1} of {items.length}
-          </span>
-          <p className="font-heading text-[2rem] leading-[1.05]">{short.title}</p>
-          <p className="text-[13px] leading-relaxed text-[#d9d3ee]">{short.note}</p>
-          <Subscribe />
-          <ShareShort short={short} />
+        {/* Wide: the text hangs off the next arrow, right beside the video
+            (14A). Short screens drop the note, then the count. */}
+        <div className="hidden player-wide:block relative flex-shrink-0">
+          <PixelButton label="Next video" onClick={() => onShow(next)}>
+            <path d="M4 2h2v2H4zM6 4h2v2H6zM8 6h2v2H8zM6 8h2v2H6zM4 10h2v2H4z" />
+          </PixelButton>
+          <div className="absolute left-0 top-full mt-5 w-[min(300px,calc(50vw-260px))] min-w-[230px] flex flex-col items-start gap-3">
+            <span className="text-[12px] leading-none text-[#c9c0ff] [@media(max-height:500px)]:hidden">
+              {index + 1} of {items.length}
+            </span>
+            <p className="font-heading text-[2rem] leading-[1.05] [@media(max-height:500px)]:text-[1.5rem]">{short.title}</p>
+            <p className="text-[13px] leading-relaxed text-[#d9d3ee] [@media(max-height:660px)]:hidden">{short.note}</p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Subscribe />
+              <ShareShort short={short} />
+            </div>
+          </div>
         </div>
 
-        {/* Phone and tablet: below it (tablet: bottom right). */}
-        <div className="w-full max-w-[420px] flex items-center gap-2.5 lg:hidden md:w-auto md:absolute md:right-6 md:bottom-6 md:flex-col md:items-end">
+        {/* Phone and upright tablet: below the video. */}
+        <div className="w-full max-w-[420px] flex items-center gap-2.5 player-wide:hidden">
           <ShareShort short={short} />
           <Subscribe />
           <button
             type="button"
             onClick={() => onShow(next)}
-            className="md:hidden ml-auto h-11 px-3 font-pixel text-[14px] border-2 border-[#f5f0e8] whitespace-nowrap"
+            className="ml-auto h-11 px-3 font-pixel text-[14px] border-2 border-[#f5f0e8] whitespace-nowrap"
           >
             Next →
           </button>
@@ -141,8 +150,8 @@ function Subscribe() {
       rel="noopener noreferrer"
       className="inline-flex items-center h-11 px-3.5 bg-lime text-[#1a1340] font-pixel font-bold text-[14px] whitespace-nowrap transition-transform hover:-translate-y-px"
     >
-      <span className="md:hidden">Subscribe</span>
-      <span className="hidden md:inline">Subscribe on YouTube</span>
+      <span className="xl:hidden">Subscribe</span>
+      <span className="hidden xl:inline">Subscribe on YouTube</span>
     </a>
   );
 }
@@ -175,7 +184,7 @@ function PixelButton({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`${className} place-items-center flex-shrink-0 w-11 h-11 md:w-12 md:h-12 bg-[#fffdf7] text-[#1a1340] border-[3px] border-[#1a1340] cursor-pointer hover:bg-lime transition-colors`}
+      className={`${className} place-items-center flex-shrink-0 w-11 h-11 lg:w-12 lg:h-12 bg-[#fffdf7] text-[#1a1340] border-[3px] border-[#1a1340] cursor-pointer hover:bg-lime transition-colors`}
     >
       <svg width="20" height="20" viewBox="0 0 14 14" shapeRendering="crispEdges" fill="currentColor" aria-hidden>
         {children}
