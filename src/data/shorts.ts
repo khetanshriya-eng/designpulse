@@ -30,7 +30,7 @@ export const SHORTS: Short[] = [
   {
     slug: "rupee",
     youtubeId: "kK5tPLpDy54",
-    title: "A student drew the ₹ symbol",
+    title: "A student drew the rupee symbol",
     note: "One contest, more than 3,000 entries, and a design student won.",
     seconds: 53,
     publishedAt: "2026-12-29T13:18:00+05:30",
