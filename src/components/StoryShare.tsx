@@ -22,11 +22,17 @@ import { SITE_URL } from "@/lib/site";
 export function StoryShare({
   title,
   id,
+  path = `/s/${id}`,
+  event = "story_share",
   className = "",
 }: {
   title: string;
   /** Article id: the shared link is its Designator page. */
   id: string;
+  /** Page to share instead of the story page (Shorts use /shorts/<slug>). */
+  path?: string;
+  /** Clarity event name. */
+  event?: string;
   className?: string;
 }) {
   const [toast, setToast] = useState(false);
@@ -34,8 +40,8 @@ export function StoryShare({
   async function onClick(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
     e.stopPropagation();
-    track();
-    const url = `${SITE_URL}/s/${id}`;
+    track(event);
+    const url = `${SITE_URL}${path}`;
     const text = `${title} (via Designator)`;
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
       try {
@@ -113,10 +119,10 @@ async function copy(text: string): Promise<boolean> {
   }
 }
 
-function track() {
+function track(event: string) {
   try {
     const w = window as unknown as { clarity?: (...a: unknown[]) => void };
-    w.clarity?.("event", "story_share");
+    w.clarity?.("event", event);
   } catch {
     /* analytics off (internal switch) */
   }

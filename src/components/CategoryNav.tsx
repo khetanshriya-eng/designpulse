@@ -48,6 +48,9 @@ export function CategoryNav({ categories, storyCount }: Props) {
           <li>
             <NavLink href="/" active={isActive("/")} label="Today" emphasis />
           </li>
+          <li>
+            <NavLink href="/shorts" active={isActive("/shorts")} label="Shorts" />
+          </li>
           {categories.map((slug) => {
             const href = `/category/${slug}`;
             return (

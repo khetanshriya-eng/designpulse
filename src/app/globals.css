@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* The Shorts player: video in the middle with the text beside it. Laptops,
+   and phones held sideways. Everything else gets the full-screen layout. */
+@custom-variant player-wide {
+  @media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) {
+    @slot;
+  }
+}
+
 /*
  * Designator — pixel-retro visual language.
  *
