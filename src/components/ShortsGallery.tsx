@@ -18,10 +18,13 @@ export type ShortItem = Short & { when: string; isNew: boolean };
 export function ShortsGallery({
   items,
   layout,
+  limit,
   initialSlug,
 }: {
   items: ShortItem[];
   layout: "row" | "grid";
+  /** Covers shown; the player still moves through all of them. */
+  limit?: number;
   /** /shorts/<slug>: that video is open when the page loads. */
   initialSlug?: string;
 }) {
@@ -70,7 +73,7 @@ export function ShortsGallery({
         // the three-column grid below. Narrower: scrolls sideways. The padding keeps
         // the hard shadows and the hover lift inside the scroll box.
         <ul className="flex gap-3 sm:gap-4 xl:grid xl:grid-cols-6 xl:gap-7 overflow-x-auto xl:overflow-visible snap-x scroll-px-5 -mx-5 px-5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {items.map((s, i) => (
+          {items.slice(0, limit).map((s, i) => (
             <li key={s.slug} className="w-[132px] sm:w-[156px] xl:w-auto flex-shrink-0 snap-start">
               <OpenButton short={s} onOpen={() => open(i)} className="surface-card block w-full text-left">
                 <ShortCover short={s} isNew={s.isNew} sizes="(min-width: 1280px) 182px, (min-width: 640px) 156px, 132px" />
@@ -80,7 +83,7 @@ export function ShortsGallery({
         </ul>
       ) : (
         <ul className="boot grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-5 xl:gap-x-7 gap-y-7 xl:gap-y-9">
-          {items.map((s, i) => (
+          {items.slice(0, limit).map((s, i) => (
             <li key={s.slug} className="group surface-card relative flex flex-col h-full">
               <OpenButton
                 short={s}

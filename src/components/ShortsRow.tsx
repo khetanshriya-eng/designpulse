@@ -19,7 +19,7 @@ export function ShortsRow() {
           See all →
         </Link>
       </header>
-      <ShortsGallery items={shortItems(6)} layout="row" />
+      <ShortsGallery items={shortItems()} layout="row" limit={6} />
     </>
   );
 }
