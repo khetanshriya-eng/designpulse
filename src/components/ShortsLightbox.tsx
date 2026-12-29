@@ -8,6 +8,8 @@ import type { ShortItem } from "./ShortsGallery";
 import { StoryShare } from "./StoryShare";
 
 const noop = () => () => {};
+const ARROW_LEFT = <path d="M8 2h2v2H8zM6 4h2v2H6zM4 6h2v2H4zM6 8h2v2H6zM8 10h2v2H8z" />;
+const ARROW_RIGHT = <path d="M4 2h2v2H4zM6 4h2v2H6zM8 6h2v2H8zM6 8h2v2H6zM4 10h2v2H4z" />;
 
 /**
  * A Short in a lightbox: the page stays dimmed behind it, arrows move between
@@ -86,7 +88,7 @@ export function ShortsLightbox({
         </div>
 
         <PixelButton label="Previous video" onClick={() => onShow(prev)} className="hidden player-wide:grid">
-          <path d="M8 2h2v2H8zM6 4h2v2H6zM4 6h2v2H4zM6 8h2v2H6zM8 10h2v2H8z" />
+          {ARROW_LEFT}
         </PixelButton>
 
         {/* As tall as the room allows, never wider than the screen. The two
@@ -109,7 +111,7 @@ export function ShortsLightbox({
             (14A). Short screens drop the note, then the count. */}
         <div className="hidden player-wide:block relative flex-shrink-0">
           <PixelButton label="Next video" onClick={() => onShow(next)}>
-            <path d="M4 2h2v2H4zM6 4h2v2H6zM8 6h2v2H8zM6 8h2v2H6zM4 10h2v2H4z" />
+            {ARROW_RIGHT}
           </PixelButton>
           <div className="absolute left-0 top-full mt-5 w-[min(300px,calc(50vw-260px))] min-w-[230px] flex flex-col items-start gap-3">
             <span className="text-[12px] leading-none text-[#c9c0ff] [@media(max-height:500px)]:hidden">
@@ -125,16 +127,17 @@ export function ShortsLightbox({
         </div>
 
         {/* Phone and upright tablet: below the video. */}
-        <div className="w-full max-w-[420px] flex items-center gap-2.5 player-wide:hidden">
+        <div className="w-full max-w-[420px] flex items-center gap-2 player-wide:hidden max-[359px]:[&_button>span]:hidden">
           <ShareShort short={short} />
           <Subscribe />
-          <button
-            type="button"
-            onClick={() => onShow(next)}
-            className="ml-auto h-11 px-3 font-pixel text-[14px] border-2 border-[#f5f0e8] whitespace-nowrap"
-          >
-            Next →
-          </button>
+          <div className="ml-auto flex gap-2">
+            <PixelButton label="Previous video" onClick={() => onShow(prev)}>
+              {ARROW_LEFT}
+            </PixelButton>
+            <PixelButton label="Next video" onClick={() => onShow(next)}>
+              {ARROW_RIGHT}
+            </PixelButton>
+          </div>
         </div>
       </div>
     </div>,
