@@ -97,7 +97,13 @@ export function Snow() {
 
     /** Find the ledges and keep the snow already on the ones that stayed. */
     const measure = () => {
-      const els = [...document.querySelectorAll<HTMLElement>("#app-scroll .surface-card, #app-scroll [data-snow]")];
+      const els = [...document.querySelectorAll<HTMLElement>("#app-scroll .surface-card, #app-scroll [data-snow]")]
+        // Cards in a row that scrolls sideways (Shorts on phones) get none: it
+        // would stay behind when the row moves, and widen the page.
+        .filter((el) => {
+          const row = el.closest<HTMLElement>("[data-side-scroll]");
+          return !row || row.scrollWidth <= row.clientWidth;
+        });
       const boxes = els.map((el) => ({ el, ...place(el) })).filter((b) => b.w > 40 && b.h > 20);
       // Text outside the cards counts as "above" too, so snow never touches it.
       const text = [...document.querySelectorAll<HTMLElement>("#main h1, #main h2, #main p")]

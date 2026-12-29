@@ -72,7 +72,7 @@ export function ShortsGallery({
         // Six on wide screens: two covers are exactly as wide as one story card in
         // the three-column grid below. Narrower: scrolls sideways. The padding keeps
         // the hard shadows and the hover lift inside the scroll box.
-        <ul className="flex gap-3 sm:gap-4 xl:grid xl:grid-cols-6 xl:gap-7 overflow-x-auto xl:overflow-visible snap-x scroll-px-5 -mx-5 px-5 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul data-side-scroll className="flex gap-3 sm:gap-4 xl:grid xl:grid-cols-6 xl:gap-7 overflow-x-auto xl:overflow-visible snap-x scroll-px-4 -mx-4 px-4 sm:scroll-px-6 sm:-mx-6 sm:px-6 xl:mx-0 xl:px-0 pt-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {items.slice(0, limit).map((s, i) => (
             <li key={s.slug} className="w-[132px] sm:w-[156px] xl:w-auto flex-shrink-0 snap-start">
               <OpenButton short={s} onOpen={() => open(i)} className="surface-card block w-full text-left">
