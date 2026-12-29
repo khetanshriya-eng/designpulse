@@ -1,0 +1,33 @@
+import { NewsletterCTA } from "@/components/NewsletterCTA";
+import { SectionHeader } from "@/components/SectionHeader";
+import { ShortsGallery } from "@/components/ShortsGallery";
+import { SHORTS, SHORTS_TITLE, YOUTUBE_SUBSCRIBE } from "@/data/shorts";
+import { shortItems } from "@/lib/shorts";
+
+/** /shorts, and /shorts/<slug> with that video already open. */
+export function ShortsPage({ openSlug }: { openSlug?: string }) {
+  return (
+    <>
+      <div className="site-container py-10 sm:py-14">
+        <div className="sm:flex items-end justify-between gap-6">
+          <SectionHeader
+            as="h1"
+            kicker="Made by Designator"
+            title={SHORTS_TITLE}
+            description={`The stories behind things you see every day. ${SHORTS.length} stories so far.`}
+          />
+          <a
+            href={YOUTUBE_SUBSCRIBE}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-label inline-block -mt-2 sm:mt-0 mb-5 text-[12px] text-ink-muted hover:text-accent transition-colors whitespace-nowrap"
+          >
+            Subscribe on YouTube →
+          </a>
+        </div>
+        <ShortsGallery items={shortItems()} layout="grid" initialSlug={openSlug} />
+      </div>
+      <NewsletterCTA />
+    </>
+  );
+}

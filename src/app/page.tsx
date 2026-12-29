@@ -13,6 +13,7 @@ import { hasRealImage } from "@/lib/article-image";
 import { SectionHeader } from "@/components/SectionHeader";
 import { getByCategory, getEdition, getHowTheyDidIt, getLatest, getRepeats, getToolTip } from "@/lib/data/queries";
 import { HowTheyDidIt } from "@/components/HowTheyDidIt";
+import { ShortsRow } from "@/components/ShortsRow";
 import { ToolTip } from "@/components/ToolTip";
 import { MustReadTracker } from "@/components/MustReadTracker";
 import { SOURCES, type SourceCategory } from "@/data/sources";
@@ -182,6 +183,11 @@ export default async function Home() {
           {toolTip && <ToolTip article={toolTip} />}
         </section>
       )}
+
+      {/* Our own one-minute videos, right under the top story (13A, 2026-12-29). */}
+      <section className="site-container pb-16">
+        <ShortsRow />
+      </section>
 
       {/* Latest grid — kicker + description are derived from actual article
           ages so the section never claims freshness it doesn't have. */}

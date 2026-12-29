@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "designatorapp@gmail.com";
-const UPDATED = "6 November 2026";
+const UPDATED = "29 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -75,6 +75,17 @@ export default function PrivacyPage() {
               Both tools set cookies in your browser. You can block them with
               your browser settings or a content blocker, and the site works
               exactly the same.
+            </p>
+          </Prose>
+        </Section>
+
+        <Section title="Videos">
+          <Prose>
+            <p>
+              Designator&apos;s own videos play in YouTube&apos;s
+              privacy-enhanced player. Nothing loads from YouTube until you
+              open a video. Once you do, YouTube&apos;s own privacy policy
+              applies to the player.
             </p>
           </Prose>
         </Section>

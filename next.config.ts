@@ -42,7 +42,8 @@ const CSP = [
   "font-src 'self' data:",
   `connect-src 'self' ${GA_CONNECT} ${CLARITY_CONNECT}`,
   "manifest-src 'self'",
-  "frame-src 'none'",
+  // Our own Shorts play in YouTube's privacy-enhanced player (/shorts).
+  "frame-src https://www.youtube-nocookie.com",
   "upgrade-insecure-requests",
 ].join("; ");
 
