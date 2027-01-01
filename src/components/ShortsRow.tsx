@@ -5,7 +5,7 @@ import { ShortsGallery } from "./ShortsGallery";
 
 /** Homepage: our own videos, small and in one line, so the top story above
  *  stays the biggest thing on the page. */
-export function ShortsRow() {
+export async function ShortsRow() {
   return (
     <>
       <header className="flex items-end justify-between gap-4 mb-3">
@@ -19,7 +19,7 @@ export function ShortsRow() {
           See all →
         </Link>
       </header>
-      <ShortsGallery items={shortItems()} layout="row" limit={6} />
+      <ShortsGallery items={await shortItems()} layout="row" limit={6} />
     </>
   );
 }

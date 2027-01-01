@@ -1,11 +1,12 @@
 import { NewsletterCTA } from "@/components/NewsletterCTA";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ShortsGallery } from "@/components/ShortsGallery";
-import { SHORTS, SHORTS_TITLE, YOUTUBE_SUBSCRIBE } from "@/data/shorts";
+import { SHORTS_TITLE, YOUTUBE_SUBSCRIBE } from "@/data/shorts";
 import { shortItems } from "@/lib/shorts";
 
 /** /shorts, and /shorts/<slug> with that video already open. */
-export function ShortsPage({ openSlug }: { openSlug?: string }) {
+export async function ShortsPage({ openSlug }: { openSlug?: string }) {
+  const items = await shortItems();
   return (
     <>
       <div className="site-container pt-5 sm:pt-6 pb-14">
@@ -14,7 +15,7 @@ export function ShortsPage({ openSlug }: { openSlug?: string }) {
             as="h1"
             kicker="Made by Designator"
             title={SHORTS_TITLE}
-            description={`The stories behind things you see every day. ${SHORTS.length} stories so far.`}
+            description={`The stories behind things you see every day. ${items.length} stories so far.`}
           />
           <a
             href={YOUTUBE_SUBSCRIBE}
@@ -25,7 +26,7 @@ export function ShortsPage({ openSlug }: { openSlug?: string }) {
             Subscribe on YouTube →
           </a>
         </div>
-        <ShortsGallery items={shortItems()} layout="grid" initialSlug={openSlug} />
+        <ShortsGallery items={items} layout="grid" initialSlug={openSlug} />
       </div>
       <NewsletterCTA />
     </>

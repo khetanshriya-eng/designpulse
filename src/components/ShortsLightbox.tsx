@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/lib/use-modal-a11y";
-import { YOUTUBE_SUBSCRIBE } from "@/data/shorts";
+import { shortCover, YOUTUBE_SUBSCRIBE } from "@/data/shorts";
 import type { ShortItem } from "./ShortsGallery";
 import { StoryShare } from "./StoryShare";
 
@@ -95,7 +95,7 @@ export function ShortsLightbox({
             arrows are the same width, so it sits exactly in the middle. */}
         <div
           className="relative flex-shrink-0 aspect-[9/16] w-[min(100%,calc((100dvh-196px-env(safe-area-inset-top)-env(safe-area-inset-bottom))*9/16))] player-wide:w-[min(440px,calc((100dvh-72px)*9/16))] border-[3px] border-lime bg-black max-w-full bg-cover bg-center"
-          style={{ backgroundImage: `url(/shorts/${short.slug}-640.webp)` }}
+          style={{ backgroundImage: `url(${shortCover(short).large})` }}
         >
           <iframe
             key={short.youtubeId}

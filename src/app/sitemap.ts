@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { listEditionDates } from "@/lib/data/queries";
 import { CATEGORY_META, type SourceCategory } from "@/data/sources";
-import { SHORTS } from "@/data/shorts";
+import { allShorts } from "@/lib/shorts";
 import { SITE_URL } from "@/lib/site";
 
 const BASE = SITE_URL;
@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: BASE, changeFrequency: "daily", priority: 1 },
     { url: `${BASE}/shorts`, changeFrequency: "weekly", priority: 0.7 },
-    ...SHORTS.map((s) => ({
+    ...(await allShorts()).map((s) => ({
       url: `${BASE}/shorts/${s.slug}`,
       lastModified: new Date(s.publishedAt),
       changeFrequency: "yearly" as const,

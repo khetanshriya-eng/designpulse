@@ -1,25 +1,33 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { SHORTS } from "@/data/shorts";
+import { notFound, permanentRedirect } from "next/navigation";
+import { SHORTS, shortCover } from "@/data/shorts";
+import { allShorts } from "@/lib/shorts";
 import { SITE_URL } from "@/lib/site";
 import { ShortsPage } from "../ShortsPage";
 
 type Params = { slug: string };
 
 export const revalidate = 3600;
-export const dynamicParams = false;
 
 export function generateStaticParams(): Params[] {
   return SHORTS.map(({ slug }) => ({ slug }));
 }
 
+/** By slug, or by YouTube id: a video is shared under its id until it's in
+ *  our list, and those links must keep working after that. */
+async function find(slug: string) {
+  return (await allShorts()).find((x) => x.slug === slug || x.youtubeId === slug);
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
-  const s = SHORTS.find((x) => x.slug === slug);
+  const s = await find(slug);
   if (!s) return { title: "Not found" };
   const title = `${s.title} · Designator`;
-  const url = `/shorts/${slug}`;
-  const image = { url: `/shorts/${slug}-share.jpg`, width: 1200, height: 630 };
+  const url = `/shorts/${s.slug}`;
+  const image = s.cover
+    ? { url: `https://i.ytimg.com/vi/${s.youtubeId}/hq720.jpg`, width: 1280, height: 720 }
+    : { url: `/shorts/${s.slug}-share.jpg`, width: 1200, height: 630 };
   return {
     title: { absolute: title },
     description: s.note,
@@ -31,16 +39,17 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function Page({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const s = SHORTS.find((x) => x.slug === slug);
+  const s = await find(slug);
   if (!s) notFound();
+  if (s.slug !== slug) permanentRedirect(`/shorts/${s.slug}`);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: s.title,
     description: s.note,
-    thumbnailUrl: [`${SITE_URL}/shorts/${slug}-640.webp`],
+    thumbnailUrl: [new URL(shortCover(s).large, SITE_URL).href],
     uploadDate: s.publishedAt,
-    duration: `PT${s.seconds}S`,
+    ...(s.seconds !== undefined ? { duration: `PT${s.seconds}S` } : {}),
     embedUrl: `https://www.youtube-nocookie.com/embed/${s.youtubeId}`,
   };
   return (
@@ -49,7 +58,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <ShortsPage openSlug={slug} />
+      <ShortsPage openSlug={s.slug} />
     </>
   );
 }

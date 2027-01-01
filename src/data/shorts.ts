@@ -2,7 +2,10 @@
  * Designator's own one-minute videos ("Design stories in a minute"), newest
  * first. They live on YouTube (@Designatorapp) and play here in a lightbox.
  *
- * To add one: put <slug>-320.webp, <slug>-640.webp (9:16) and
+ * New uploads show up by themselves: lib/shorts.ts reads the channel's feed
+ * and adds anything that isn't listed here, with YouTube's title and cover.
+ * Listing one here gives it a proper address, our cover, a shorter title and
+ * its length. To do that: put <slug>-320.webp, <slug>-640.webp (9:16) and
  * <slug>-share.jpg (1200x630) in public/shorts, then add it at the top.
  */
 export interface Short {
@@ -10,15 +13,42 @@ export interface Short {
   youtubeId: string;
   title: string;
   note: string;
-  seconds: number;
+  /** Not known for videos that came from the feed. */
+  seconds?: number;
   /** When it went live, ISO with offset. */
   publishedAt: string;
+  /** Cover address, for videos that came from the feed. */
+  cover?: string;
 }
 
 export const SHORTS_TITLE = "Design stories in a minute";
 export const YOUTUBE_SUBSCRIBE = "https://www.youtube.com/@Designatorapp?sub_confirmation=1";
 
 export const SHORTS: Short[] = [
+  {
+    slug: "keyboard",
+    youtubeId: "CER3Ws5OYtE",
+    title: "Your keyboard is lying to you",
+    note: "Your phone quietly makes the next key bigger while you type.",
+    seconds: 30,
+    publishedAt: "2027-01-01T10:42:00+05:30",
+  },
+  {
+    slug: "ball",
+    youtubeId: "kSl1lBNDB9E",
+    title: "Why a ball drops at New Year",
+    note: "Times Square borrowed the idea from ships in London.",
+    seconds: 48,
+    publishedAt: "2026-12-31T10:45:00+05:30",
+  },
+  {
+    slug: "watch",
+    youtubeId: "BKEC9wPxN9U",
+    title: "Why watch ads show 10:10",
+    note: "At ten past ten, a watch looks like it's smiling.",
+    seconds: 37,
+    publishedAt: "2026-12-30T14:13:00+05:30",
+  },
   {
     slug: "tropicana",
     youtubeId: "nDVWz_mgXnU",
@@ -79,4 +109,11 @@ export const SHORTS: Short[] = [
 
 export function shortLength(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Cover image, in the two sizes we keep or as YouTube serves it. */
+export function shortCover(s: Short): { src: string; srcSet?: string; large: string } {
+  if (s.cover) return { src: s.cover, large: s.cover };
+  const at = (w: number) => `/shorts/${s.slug}-${w}.webp`;
+  return { src: at(320), srcSet: `${at(320)} 320w, ${at(640)} 640w`, large: at(640) };
 }

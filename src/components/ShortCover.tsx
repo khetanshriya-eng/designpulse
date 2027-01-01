@@ -1,15 +1,16 @@
 import type { Short } from "@/data/shorts";
-import { shortLength } from "@/data/shorts";
+import { shortCover, shortLength } from "@/data/shorts";
 
 /** 9:16 cover with its length and a pixel play button. Decorative: the
  *  button around it carries the name. */
 export function ShortCover({ short, sizes, isNew = false }: { short: Short; sizes: string; isNew?: boolean }) {
+  const cover = shortCover(short);
   return (
     <span className="relative block aspect-[9/16] bg-[#1a1340]" aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={`/shorts/${short.slug}-320.webp`}
-        srcSet={`/shorts/${short.slug}-320.webp 320w, /shorts/${short.slug}-640.webp 640w`}
+        src={cover.src}
+        srcSet={cover.srcSet}
         sizes={sizes}
         alt=""
         width={320}
@@ -21,7 +22,9 @@ export function ShortCover({ short, sizes, isNew = false }: { short: Short; size
       {/* Bottom left, clear of the cover's own words. */}
       <span className="absolute left-2 bottom-2 flex flex-col items-start font-mono text-[12px] leading-none">
         {isNew && <span className="bg-lime text-[#1a1340] font-pixel font-bold px-1.5 py-1">New</span>}
-        <span className="bg-[#1a1340] text-[#fffaf0] px-1.5 py-1">{shortLength(short.seconds)}</span>
+        {short.seconds !== undefined && (
+          <span className="bg-[#1a1340] text-[#fffaf0] px-1.5 py-1">{shortLength(short.seconds)}</span>
+        )}
       </span>
       <span className="absolute right-2 bottom-2 w-9 h-9 grid place-items-center bg-lime border-[3px] border-[#1a1340]">
         <svg width="14" height="14" viewBox="0 0 14 14" shapeRendering="crispEdges">
