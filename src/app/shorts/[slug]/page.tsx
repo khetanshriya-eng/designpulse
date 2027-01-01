@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { SHORTS, shortCover } from "@/data/shorts";
+import { SHORT_STORIES } from "@/data/short-stories";
 import { allShorts } from "@/lib/shorts";
 import { SITE_URL } from "@/lib/site";
 import { ShortsPage } from "../ShortsPage";
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     : { url: `/shorts/${s.slug}-share.jpg`, width: 1200, height: 630 };
   return {
     title: { absolute: title },
-    description: s.note,
+    description: SHORT_STORIES[s.slug]?.answer ?? s.note,
     alternates: { canonical: url },
     openGraph: { type: "website", url, title, description: s.note, images: [image] },
     twitter: { card: "summary_large_image", title, description: s.note, images: [image.url] },
@@ -50,6 +51,9 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     thumbnailUrl: [new URL(shortCover(s).large, SITE_URL).href],
     uploadDate: s.publishedAt,
     ...(s.seconds !== undefined ? { duration: `PT${s.seconds}S` } : {}),
+    ...(SHORT_STORIES[s.slug]
+      ? { transcript: [SHORT_STORIES[s.slug].answer, ...SHORT_STORIES[s.slug].story, SHORT_STORIES[s.slug].takeaway].join(" ") }
+      : {}),
     embedUrl: `https://www.youtube-nocookie.com/embed/${s.youtubeId}`,
   };
   return (
@@ -58,7 +62,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <ShortsPage openSlug={s.slug} />
+      <ShortsPage openSlug={s.slug} story={SHORT_STORIES[s.slug]} />
     </>
   );
 }

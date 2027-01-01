@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { listEditionDates } from "@/lib/data/queries";
 import { CATEGORY_META, type SourceCategory } from "@/data/sources";
 import { allShorts } from "@/lib/shorts";
+import { listRoundups, roundupPath } from "@/lib/roundup";
 import { SITE_URL } from "@/lib/site";
 
 const BASE = SITE_URL;
@@ -36,6 +37,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // sitemap on a DB hiccup.
   try {
     const dates = await listEditionDates(5000);
+    entries.push({ url: `${BASE}/roundup`, changeFrequency: "daily", priority: 0.7 });
+    for (const r of listRoundups(dates)) {
+      entries.push({ url: `${BASE}${roundupPath(r)}`, lastModified: new Date(`${r.last}T12:00:00Z`), changeFrequency: "weekly", priority: 0.6 });
+    }
     for (const d of dates) {
       entries.push({
         url: `${BASE}/edition/${d}`,

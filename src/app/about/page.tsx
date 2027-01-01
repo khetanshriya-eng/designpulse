@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SOURCES } from "@/data/sources";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "About · Designator",
+  title: "What is Designator? · About",
   description:
-    "Why Designator exists, how it works, and who built it — a daily design briefing made by one designer tired of missing things.",
+    "Designator is a free daily briefing for product designers. It reads design, product and tech sources, sums up each story, and publishes one short edition every morning.",
 };
 
 const SOURCE_COUNT = SOURCES.length;
@@ -33,12 +34,47 @@ const STEPS = [
   },
 ];
 
+const WHAT_IS = `Designator is a free daily briefing for product designers. It reads ${SOURCE_COUNT} design, product and tech sources, sums up each story in two or three lines, and publishes one edition every morning at 6 am IST.`;
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "Who is it for?",
+    a: "Product, UX and UI designers who want to keep up without opening dozens of tabs.",
+  },
+  {
+    q: "Is it free?",
+    a: "Yes. You can read every edition on the site without an account, or get it by email.",
+  },
+  {
+    q: "What does it cover?",
+    a: "Design tools, UX thinking, inspiration, product, tech and AI, from blogs, newsletters, YouTube and podcasts. Design leads every edition, and AI stories get a fixed number of places.",
+  },
+  {
+    q: "How is it different from a newsletter?",
+    a: "A newsletter is usually one person's links, once a week. Designator checks its sources twice a day, links every story to where it was published, and keeps every past edition.",
+  },
+  {
+    q: "Does it make its own stories?",
+    a: "Yes. Design stories in a minute are short videos about the design behind everyday things, on YouTube and on this site.",
+  },
+];
+
+const JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: "Designator", url: SITE_URL, description: WHAT_IS, sameAs: ["https://www.youtube.com/@Designatorapp", "https://www.producthunt.com/products/designator-2"] },
+    { "@type": "WebSite", name: "Designator", url: SITE_URL, publisher: { "@id": `${SITE_URL}/#org` } },
+    { "@type": "AboutPage", name: "What is Designator?", url: `${SITE_URL}/about`, about: { "@id": `${SITE_URL}/#org` } },
+  ],
+}).replace(/</g, "\\u003c");
+
 export default function AboutPage() {
   return (
     <div className="site-container pt-14 pb-24">
     {/* Prose constrained to a reading measure, left-aligned so the left edge
         matches the homepage container (consistent margins across pages). */}
     <article className="max-w-[760px]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
       {/* Intro */}
       <p className="font-label text-[12px] uppercase tracking-[0.16em] text-accent mb-3">
         About
@@ -46,6 +82,20 @@ export default function AboutPage() {
       <h1 className="font-heading text-[2.4rem] sm:text-[3rem] leading-[1.02] text-ink">
         A briefing that keeps itself current, so you don&apos;t have to.
       </h1>
+
+      {/* The plain answer, first: it's what people ask, and what search
+          engines and AI answers quote. */}
+      <Section title="What is Designator?">
+        <p className="text-[18px] leading-relaxed text-ink">{WHAT_IS}</p>
+        <dl className="mt-8 space-y-6">
+          {FAQ.map((f) => (
+            <div key={f.q}>
+              <dt className="font-title text-[16px] leading-snug text-ink">{f.q}</dt>
+              <dd className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{f.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
 
       {/* Why this exists */}
       <Section title="Why this exists">

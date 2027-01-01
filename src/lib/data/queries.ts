@@ -871,3 +871,34 @@ export const getArticleCount = unstable_cache(
   ["article-count"],
   { revalidate: 600, tags: ["content"] }
 );
+
+/** One day's lead stories, for the weekly and monthly roundups. */
+export type RoundupDay = { date: string; hero: Article | null; pick: Article | null };
+
+/** Every edition from `from` to `to` (YYYY-MM-DD, both included), newest
+ *  first, with its top story and editor's pick. */
+export const getRoundup = unstable_cache(
+  async (from: string, to: string): Promise<RoundupDay[]> => {
+    const sb = createPublicClient();
+    const { data, error } = await sb
+      .from("editions")
+      .select("edition_date, hero_article_id, editors_pick_id")
+      .gte("edition_date", from)
+      .lte("edition_date", to)
+      .order("edition_date", { ascending: false });
+    if (error) throw error;
+    const rows = (data ?? []) as { edition_date: string; hero_article_id: string | null; editors_pick_id: string | null }[];
+    const ids = [...new Set(rows.flatMap((r) => [r.hero_article_id, r.editors_pick_id]).filter((x): x is string => !!x))];
+    if (!ids.length) return [];
+    const { data: arts, error: e2 } = await sb.from("articles").select(SELECT).in("id", ids);
+    if (e2) throw e2;
+    const byId = new Map(rowsToArticles((arts ?? []) as ArticleWithSource[]).map((a) => [a.id, a]));
+    return rows.map((r) => ({
+      date: r.edition_date,
+      hero: byId.get(r.hero_article_id ?? "") ?? null,
+      pick: byId.get(r.editors_pick_id ?? "") ?? null,
+    }));
+  },
+  ["roundup-v1"],
+  { revalidate: 600, tags: ["content"] }
+);

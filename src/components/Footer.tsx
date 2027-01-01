@@ -110,6 +110,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/roundup" className="text-white/70 hover:text-[color:var(--color-lime)] transition-colors">
+                  Weekly roundups
+                </Link>
+              </li>
+              <li>
                 <Link href="/archive" className="text-white/70 hover:text-[color:var(--color-lime)] transition-colors">
                   Archive
                 </Link>
