@@ -45,14 +45,14 @@ export const SHORT_STORIES: Record<string, ShortStory> = {
       "The new carton dropped the orange with a straw, the picture shoppers used to find it. Sales fell 20 percent in under two months, and Tropicana brought the old carton back.",
     story: [
       "In January 2009 the orange was replaced by a glass of juice. The juice inside was the same, but to some shoppers it now looked like a store brand.",
-      "The drop cost over thirty million dollars in sales. People hadn't been reading the carton. They had been looking for the orange.",
+      "The drop cost over thirty million dollars in sales. Our reading: people weren't reading the carton. They were looking for the orange.",
     ],
     takeaway: "Before you redesign anything, find the one thing people recognise, and don't touch it.",
   },
   rupee: {
     question: "Who designed the Indian rupee symbol?",
     answer:
-      "Udaya Kumar, a design student from IIT Bombay. His design won a public competition in 2010, chosen from over three thousand entries.",
+      "Udaya Kumar, a design student from IIT Bombay. His design won a public competition, chosen from over three thousand entries, and was announced in July 2010.",
     story: [
       "Before 2010 the rupee had no symbol of its own. People wrote Rs.",
       "Kumar joined the Hindi letter र (Ra) with the Roman letter R and removed one line. The two lines at the top stand for the Indian flag, and also make an equals sign.",
@@ -76,7 +76,7 @@ export const SHORT_STORIES: Record<string, ShortStory> = {
       "The new H drops the old box and opens up, like two outstretched hands. Honda drew it for a new line of electric cars.",
     story: [
       "The box around the old H came from the shamisen, a Japanese string instrument.",
-      "In March 2026 Honda cancelled two of the electric cars the logo was made for, but kept the logo. The first Honda you can buy with it is the Honda Alpha, built in Rajasthan, India, and launched in December.",
+      "In March 2026 Honda cancelled two cars from that line, but kept the logo. It's on the Honda Alpha, built in Rajasthan, India, and launched in December 2026.",
     ],
     takeaway: "Most ideas won't make it. Trying them is how you find the one that does.",
   },
@@ -87,7 +87,7 @@ export const SHORT_STORIES: Record<string, ShortStory> = {
     story: [
       "At first you had to hit your daily goal or lose your streak, so the bigger your goal, the harder it was to keep going.",
       "There was a catch: fewer people hit their daily goals. Duolingo accepted that, because you can't teach someone who has left.",
-      "In June 2026 it let people bring dead streaks back, and 15.4 million did. Fifteen million people now have a streak of a year or more.",
+      "In June 2026 it let people bring dead streaks back, and 15.4 million did. About fifteen million daily users had a streak of a year or more at the end of 2025.",
     ],
     takeaway: "Make it easy to show up. The rest can wait.",
   },
