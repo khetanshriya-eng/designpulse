@@ -24,7 +24,9 @@ export function parseFeed(xml: string): Short[] {
         title,
         note: text(tag(entry, "media:description")).split("\n")[0].slice(0, 160),
         publishedAt,
-        cover: `https://i.ytimg.com/vi/${id}/oar2.jpg`,
+        // The wide image has our own cover in the middle; the tall one (oar2) is
+        // only a frame from the video. object-cover crops it to the cover.
+        cover: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`,
       },
     ];
   });

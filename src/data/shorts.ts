@@ -26,6 +26,14 @@ export const YOUTUBE_SUBSCRIBE = "https://www.youtube.com/@Designatorapp?sub_con
 
 export const SHORTS: Short[] = [
   {
+    slug: "loading-bar",
+    youtubeId: "mcEr-BT_5vo",
+    title: "Which loading bar is faster?",
+    note: "Both take the same time. One just feels quicker.",
+    seconds: 42,
+    publishedAt: "2027-01-02T10:58:00+05:30",
+  },
+  {
     slug: "keyboard",
     youtubeId: "CER3Ws5OYtE",
     title: "Your keyboard is lying to you",

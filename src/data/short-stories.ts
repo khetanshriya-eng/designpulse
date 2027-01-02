@@ -7,6 +7,17 @@
 export type ShortStory = { question: string; answer: string; story: string[]; takeaway: string };
 
 export const SHORT_STORIES: Record<string, ShortStory> = {
+  "loading-bar": {
+    question: "Why do some loading bars feel faster than others?",
+    answer:
+      "Moving stripes can make a wait feel shorter. In a 2010 Carnegie Mellon study, a bar whose stripes moved backwards felt about 10% shorter than a plain one that took the same time.",
+    story: [
+      "Put a plain bar and a striped bar side by side and run them at the same speed. Many people will say the striped one is faster.",
+      "It's a bit like sitting in a train. The next train rolls back, and it feels like you're the one moving.",
+      "Nothing loads any sooner. Only the design changed.",
+    ],
+    takeaway: "If you can't cut the wait, design how the wait feels.",
+  },
   keyboard: {
     question: "Does your phone's keyboard change the size of its keys?",
     answer:
